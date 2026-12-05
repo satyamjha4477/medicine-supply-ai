@@ -1,0 +1,30 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1c2733; }
+header { background: #0b4f6c; color: #fff; padding: 16px 24px; display: flex; gap: 16px;
+         flex-wrap: wrap; align-items: center; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+section { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.scroll { overflow: auto; max-height: 420px; }
+.cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 0; list-style: none; }
+.cards li { background: #fff; border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 160px; }
+.cards strong { display: block; font-size: 26px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e8ed; }
+th { position: sticky; top: 0; background: #fff; }
+button { border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; background: #0b4f6c; color: #fff; }
+button.plain { background: #e3e8ed; color: #1c2733; }
+:focus-visible { outline: 3px solid #e58a00; outline-offset: 2px; }
+.actions { display: flex; gap: 8px; }
+.critical, .urgent { color: #b00020; font-weight: 600; }
+.warning { color: #8a5200; font-weight: 600; }
+.explanation { background: #eef6fa; border-radius: 6px; padding: 12px; }
+.error { background: #fdecee; color: #b00020; border-radius: 6px; padding: 12px; }
+dialog { border: 0; border-radius: 8px; padding: 20px; width: min(360px, 90vw); }
+dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+label { display: grid; gap: 4px; margin-bottom: 16px; }
+input { padding: 8px; border: 1px solid #8a96a3; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: #fff; color: #1c2733; padding: 8px; z-index: 1; }
+@media (max-width: 600px) { header, main { padding: 12px; } th, td { padding: 6px; } }

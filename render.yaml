@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: medicine-supply-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
