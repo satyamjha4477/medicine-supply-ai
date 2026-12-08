@@ -1,7 +1,9 @@
-"""Creates the app: middleware, API routes and the built React frontend."""
+"""Creates the app: middleware, API routes, async HTTP pool, and built React frontend."""
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -9,8 +11,10 @@ from sqlalchemy import select
 
 from .database import Base, SessionLocal, engine
 from .models import Facility
-from .routes import intelligence, inventory
+from .routes import auth, intelligence, inventory
+from .schemas import HealthResponse
 from .security import security_headers
+from .services.explain import set_http_client
 from .services.seed import seed_database
 
 
@@ -21,19 +25,36 @@ async def lifespan(_: FastAPI):
         empty = db.scalars(select(Facility)).first() is None
     if empty:
         seed_database()  # so a fresh deployment is never blank
-    yield
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        set_http_client(client)
+        try:
+            yield
+        finally:
+            set_http_client(None)
 
 
-app = FastAPI(title="Medicine Supply Intelligence", version="1.0.0", lifespan=lifespan)
+def _docs_enabled() -> bool:
+    return os.getenv("ENABLE_DOCS") == "true" or os.getenv("DEMO_MODE") == "true"
+
+
+app = FastAPI(
+    title="Medicine Supply Intelligence",
+    version="2.0.0",
+    lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled() else None,
+    redoc_url="/redoc" if _docs_enabled() else None,
+    openapi_url="/openapi.json" if _docs_enabled() else None,
+)
 app.middleware("http")(security_headers)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
-@app.get("/api/health")
+@app.get("/api/health", response_model=HealthResponse)
 def health() -> dict:
     return {"status": "ok"}
 
 
+app.include_router(auth.router, prefix="/api")
 app.include_router(inventory.router, prefix="/api")
 app.include_router(intelligence.router, prefix="/api")
 

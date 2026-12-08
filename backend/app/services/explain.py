@@ -1,20 +1,46 @@
 """Explains one shortage. Numbers come from our code; Gemini only rewords them."""
-import json
 import logging
 import os
-import urllib.request
-from functools import lru_cache
+import re
+from collections import OrderedDict
+
+import httpx
 
 from ..config import RISING_DEMAND_PERCENT
 from .analysis import Position
 
 logger = logging.getLogger(__name__)
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+
+DEFAULT_MODEL = "gemini-2.5-flash"
+MODEL_PATTERN = re.compile(r"^gemini-[a-z0-9.\-]+$")
+CACHE_MAX_SIZE = 128
+
 PROMPT = (
     "You help a hospital pharmacist. In under 90 words of plain English, explain why "
     "this shortage may occur, who is affected and what to do. Use only these facts "
     "and do not change any number. Do not give medical advice.\n\n"
 )
+
+# Cache keyed ONLY by (model, facts) — never stores API keys in memory.
+_explanation_cache: OrderedDict[tuple[str, str], str] = OrderedDict()
+_http_client: httpx.AsyncClient | None = None
+
+
+def get_model_name() -> str:
+    candidate = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip()
+    if MODEL_PATTERN.match(candidate):
+        return candidate
+    logger.warning("Invalid GEMINI_MODEL %r; falling back to %s", candidate, DEFAULT_MODEL)
+    return DEFAULT_MODEL
+
+
+def clear_cache() -> None:
+    _explanation_cache.clear()
+
+
+def set_http_client(client: httpx.AsyncClient | None) -> None:
+    global _http_client
+    _http_client = client
 
 
 def template_explanation(
@@ -26,9 +52,16 @@ def template_explanation(
         cause = f"Demand rose {position.trend}% compared with the previous 28 days."
     else:
         cause = "Demand has not risen sharply; current stock is low for the usual rate of use."
+
+    transit_note = (
+        f" ({position.in_transit_stock} units already in transit)"
+        if position.in_transit_stock
+        else ""
+    )
     text = [
-        f"{position.facility.name} has {position.stock} units of {medicine.name} and uses "
-        f"about {position.rate:.2f} a day, which lasts about {position.result.cover:.1f} days.",
+        f"{position.facility.name} has {position.stock} units on hand{transit_note} of "
+        f"{medicine.name} and forecasts {position.rate:.2f} units/day (damped trend), "
+        f"leaving about {position.result.cover:.1f} days of cover.",
         cause,
         f"A supplier order takes {medicine.lead_time_days} days.",
     ]
@@ -39,31 +72,50 @@ def template_explanation(
         for t in transfers
     ] or ["No transfer is currently proposed."]
     if order:
-        text.append(f"Suggested purchase order: {order['order_quantity']} units.")
+        text.append(
+            f"Suggested purchase order: {order['order_quantity']} units "
+            f"(includes {order['safety_stock_days']} d volatility safety stock)."
+        )
     return " ".join(text)
 
 
-@lru_cache(maxsize=128)
-def ask_gemini(facts: str, key: str) -> str:
-    """Cached, so repeated clicks do not repeat a paid call. Errors are not cached."""
-    request = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
-        data=json.dumps({"contents": [{"parts": [{"text": PROMPT + facts}]}]}).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key},
-    )
-    with urllib.request.urlopen(request, timeout=20) as response:
-        parts = json.load(response)["candidates"][0]["content"]["parts"]
+async def ask_gemini(facts: str, key: str, client: httpx.AsyncClient | None = None) -> str:
+    """Non-blocking Gemini call with secret-free LRU caching. Errors are not cached."""
+    model = get_model_name()
+    cache_key = (model, facts)
+    cached = _explanation_cache.get(cache_key)
+    if cached is not None:
+        _explanation_cache.move_to_end(cache_key)
+        return cached
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {"contents": [{"parts": [{"text": PROMPT + facts}]}]}
+    headers = {"Content-Type": "application/json", "x-goog-api-key": key}
+
+    active_client = client or _http_client
+    if active_client is not None:
+        response = await active_client.post(url, json=payload, headers=headers, timeout=20.0)
+    else:
+        async with httpx.AsyncClient(timeout=20.0) as temp_client:
+            response = await temp_client.post(url, json=payload, headers=headers)
+
+    response.raise_for_status()
+    parts = response.json()["candidates"][0]["content"]["parts"]
     text = "".join(part.get("text", "") for part in parts).strip()
     if not text:
         raise ValueError("Gemini returned no text")
+
+    _explanation_cache[cache_key] = text
+    if len(_explanation_cache) > CACHE_MAX_SIZE:
+        _explanation_cache.popitem(last=False)
     return text
 
 
-def explain(facts: str) -> dict:
+async def explain(facts: str) -> dict:
     key = os.getenv("GEMINI_API_KEY")
     if key:
         try:
-            return {"text": ask_gemini(facts, key), "source": "gemini"}
-        except Exception:  # the app must keep working if the AI call fails
+            return {"text": await ask_gemini(facts, key), "source": "gemini"}
+        except Exception:
             logger.exception("Gemini call failed")
     return {"text": facts, "source": "rules"}

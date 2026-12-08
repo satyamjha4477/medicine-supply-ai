@@ -1,36 +1,74 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-// Native <dialog>: keyboard focus and the Escape key work without extra code.
-export default function DecisionDialog({ choice, onConfirm, onCancel }) {
+// Native <dialog>: keyboard trapping and Escape handling work out of the box.
+export default function DecisionDialog({ choice, user, onConfirm, onCancel }) {
   const ref = useRef(null);
-  const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const titleId = useId();
+  const reasonId = useId();
+  const errorId = useId();
+
   const { action, proposal } = choice;
+  const isReject = action === "reject";
+  const verb = isReject ? "Reject" : "Approve";
 
   useEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
+    if (ref.current && !ref.current.open) ref.current.showModal();
   }, []);
 
   function submit(event) {
     event.preventDefault();
-    onConfirm(name.trim());
+    const trimmed = reason.trim();
+    if (isReject && trimmed.length < 3) {
+      setValidationError("Please enter a brief reason (at least 3 characters) when rejecting.");
+      return;
+    }
+    setValidationError("");
+    onConfirm(trimmed || null);
   }
 
-  const verb = action === "approve" ? "Approve" : "Reject";
+  function handleCancel(event) {
+    event.preventDefault();
+    onCancel();
+  }
+
   return (
-    <dialog ref={ref} onClose={onCancel} aria-labelledby="dialog-title">
-      <form onSubmit={submit}>
-        <h2 id="dialog-title">{verb} transfer</h2>
+    <dialog ref={ref} onCancel={handleCancel} aria-labelledby={titleId}>
+      <form onSubmit={submit} noValidate>
+        <h2 id={titleId}>{verb} transfer</h2>
         <p>
-          {proposal.quantity} units of {proposal.medicine}, {proposal.from} to {proposal.to}.
+          {proposal.quantity} units of {proposal.medicine}, {proposal.from} to {proposal.to} (
+          {proposal.transit_days} d transit).
         </p>
-        <label>
-          Your name
-          <input value={name} onChange={(e) => setName(e.target.value)}
-            required minLength={2} maxLength={60} />
+        <p>
+          Signing off as <strong>{user.name}</strong> ({user.role}).
+        </p>
+        <label htmlFor={reasonId}>
+          {isReject ? "Reason for rejection (required)" : "Clinical note (optional)"}
+          <input
+            id={reasonId}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (validationError) setValidationError("");
+            }}
+            maxLength={200}
+            required={isReject}
+            aria-invalid={validationError ? "true" : undefined}
+            aria-describedby={validationError ? errorId : undefined}
+          />
         </label>
+        {validationError && (
+          <p id={errorId} className="field-error" role="alert">
+            {validationError}
+          </p>
+        )}
         <div className="actions">
           <button type="submit">{verb}</button>
-          <button type="button" className="plain" onClick={onCancel}>Cancel</button>
+          <button type="button" className="plain" onClick={onCancel}>
+            Cancel
+          </button>
         </div>
       </form>
     </dialog>

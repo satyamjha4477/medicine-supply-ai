@@ -7,5 +7,9 @@ services:
     envVars:
       - key: DEMO_MODE
         value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false

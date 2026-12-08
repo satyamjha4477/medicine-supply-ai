@@ -1,11 +1,10 @@
 // One accessible table, reused by every section.
-// Rows are replaced as a whole after each fetch, so an index key is enough.
-export default function DataTable({ caption, columns, rows }) {
+export default function DataTable({ caption, columns, rows, rowKey }) {
   if (!rows.length) return <p>Nothing to show.</p>;
   return (
-    // Focusable so that keyboard users can scroll a long table.
+    // Focusable container (non-landmark role="group") lets keyboard users scroll wide/tall tables.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    <div className="scroll" tabIndex={0} role="region" aria-label={`${caption} table`}>
+    <div className="scroll" tabIndex={0} role="group" aria-label={`${caption} table`}>
       <table>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -17,10 +16,14 @@ export default function DataTable({ caption, columns, rows }) {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={index}>
-              {columns.map((c) => (
-                <td key={c.header}>{c.cell(row)}</td>
-              ))}
+            <tr key={rowKey ? rowKey(row, index) : index}>
+              {columns.map((c, colIndex) =>
+                colIndex === 0 ? (
+                  <th key={c.header} scope="row">{c.cell(row)}</th>
+                ) : (
+                  <td key={c.header}>{c.cell(row)}</td>
+                )
+              )}
             </tr>
           ))}
         </tbody>

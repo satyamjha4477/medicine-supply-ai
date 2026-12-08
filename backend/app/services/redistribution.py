@@ -1,4 +1,4 @@
-"""Matches facilities that are short with facilities that can spare stock."""
+"""Matches facilities that are short with facilities that can spare on-hand stock."""
 import math
 
 from ..config import (
@@ -8,25 +8,45 @@ from ..config import (
     TRANSPORT_KM_PER_DAY,
 )
 from .analysis import Position, Positions, distance_km
-from .forecast import Batch, simulate
+from .forecast import BatchSlot, simulate
+
+
+def _insert_sorted(batches: list[BatchSlot], item: BatchSlot) -> list[BatchSlot]:
+    """Insert one BatchSlot into an already-sorted list in O(B) without re-sorting."""
+    key = (item.days_left, item.arrives_in)
+    result = list(batches)
+    for idx, existing in enumerate(result):
+        if (existing.days_left, existing.arrives_in) > key:
+            result.insert(idx, item)
+            return result
+    result.append(item)
+    return result
+
+
+def _on_hand(batches: list[BatchSlot]) -> list[BatchSlot]:
+    return [b for b in batches if b.arrives_in == 0 and b.quantity > 0]
 
 
 def surplus(position: Position) -> int:
-    """Spare units: usable stock above the donor's reserve, plus likely waste."""
-    spare = position.result.usable - position.rate * DONOR_KEEP_DAYS
-    return max(0, math.floor(spare)) + position.result.total_waste
+    """Spare on-hand units: usable stock above the donor's reserve, plus likely waste."""
+    on_hand = _on_hand(position.batches)
+    sim = simulate(on_hand, position.rate, pre_sorted=True)
+    spare = sim.usable - position.rate * DONOR_KEEP_DAYS
+    return max(0, math.floor(spare)) + sim.total_waste
 
 
-def _largest_usable(have: list[Batch], rate: float, limit: int, days_left: int) -> int:
-    """Most units (up to limit) the receiver can take without creating waste.
-
-    Waste never falls when more stock is added, so a binary search is enough.
-    """
-    base = simulate(have, rate).total_waste
+def _largest_usable(
+    have: list[BatchSlot], rate: float, limit: int, days_left: int, transit: int
+) -> int:
+    """Most units (up to limit) the receiver can take without creating waste."""
+    base = simulate(have, rate, pre_sorted=True).total_waste
     low, high = 0, limit
     while low < high:
         middle = (low + high + 1) // 2
-        if simulate(have + [(middle, days_left)], rate).total_waste <= base:
+        candidate = _insert_sorted(
+            have, BatchSlot(id=None, quantity=middle, days_left=days_left, arrives_in=transit)
+        )
+        if simulate(candidate, rate, pre_sorted=True).total_waste <= base:
             low = middle
         else:
             high = middle - 1
@@ -34,27 +54,48 @@ def _largest_usable(have: list[Batch], rate: float, limit: int, days_left: int) 
 
 
 def pick_batches(
-    donor_batches: list[Batch], received: list[Batch], rate: float, wanted: int, transit: int
-) -> list[Batch]:
-    """Take earliest-expiring stock first. Returns (amount, donor days_left)."""
-    picked: list[Batch] = []
-    for quantity, days_left in sorted(donor_batches, key=lambda batch: batch[1]):
-        if wanted <= 0 or days_left <= transit:
+    donor_batches: list[BatchSlot],
+    received: list[BatchSlot],
+    rate: float,
+    wanted: int,
+    transit: int,
+) -> list[tuple[int | None, int, int]]:
+    """Take earliest-expiring on-hand stock first. Returns (batch_id, amount, days_left)."""
+    picked: list[tuple[int | None, int, int]] = []
+    have = sorted(received, key=lambda b: (b.days_left, b.arrives_in))
+    for batch in sorted(donor_batches, key=lambda b: (b.days_left, b.arrives_in)):
+        if wanted <= 0 or batch.arrives_in > 0 or batch.quantity <= 0:
             continue
-        have = received + [(amount, days - transit) for amount, days in picked]
-        amount = _largest_usable(have, rate, min(wanted, quantity), days_left - transit)
+        if batch.days_left <= transit:
+            continue
+        amount = _largest_usable(have, rate, min(wanted, batch.quantity), batch.days_left, transit)
         if amount:
-            picked.append((amount, days_left))
+            picked.append((batch.id, amount, batch.days_left))
+            have = _insert_sorted(
+                have,
+                BatchSlot(id=None, quantity=amount, days_left=batch.days_left, arrives_in=transit),
+            )
             wanted -= amount
     return picked
 
 
-def _remove(batches: list[Batch], picked: list[Batch]) -> list[Batch]:
+def _remove(
+    batches: list[BatchSlot], picked: list[tuple[int | None, int, int]]
+) -> list[BatchSlot]:
     remaining = list(batches)
-    for amount, days_left in picked:
-        for index, (quantity, days) in enumerate(remaining):
-            if days == days_left and quantity >= amount:
-                remaining[index] = (quantity - amount, days)
+    for batch_id, amount, days_left in picked:
+        for idx, b in enumerate(remaining):
+            matches = (batch_id is not None and b.id == batch_id) or (
+                batch_id is None and b.days_left == days_left and b.arrives_in == 0
+            )
+            if matches and b.quantity >= amount:
+                new_qty = b.quantity - amount
+                if new_qty == 0:
+                    remaining.pop(idx)
+                else:
+                    remaining[idx] = BatchSlot(
+                        id=b.id, quantity=new_qty, days_left=b.days_left, arrives_in=b.arrives_in
+                    )
                 break
     return remaining
 
@@ -71,15 +112,19 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
     for receiver in short:
         medicine = receiver.medicine
         need = math.ceil(receiver.rate * TARGET_COVER_DAYS - receiver.result.usable)
+        if need <= 0:
+            continue
         donors = [
             p for k, p in positions.items() if k[1] == medicine.id and available.get(k, 0) > 0
         ]
         # Donors with stock about to be wasted first, then the nearest.
-        donors.sort(key=lambda p: (
-            p.result.total_waste == 0, distance_km(p.facility, receiver.facility)
-        ))
+        donors.sort(
+            key=lambda p: (
+                p.result.total_waste == 0,
+                distance_km(p.facility, receiver.facility),
+            )
+        )
         received = list(receiver.batches)
-        arriving: list[Batch] = []
 
         for donor in donors:
             if need <= 0:
@@ -95,18 +140,26 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
             picked = pick_batches(
                 donor_stock[donor.key], received, receiver.rate, wanted, transit
             )
-            quantity = sum(amount for amount, _ in picked)
+            quantity = sum(amount for _, amount, _ in picked)
             if not quantity:
                 continue
 
-            waste_before = simulate(donor_stock[donor.key], donor.rate).total_waste
+            waste_before = simulate(
+                _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
+            ).total_waste
             donor_stock[donor.key] = _remove(donor_stock[donor.key], picked)
-            waste_after = simulate(donor_stock[donor.key], donor.rate).total_waste
-            new_stock = [(amount, days - transit) for amount, days in picked]
-            received += new_stock
-            arriving += new_stock
+            waste_after = simulate(
+                _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
+            ).total_waste
+
+            for _, amount, days_left in picked:
+                received = _insert_sorted(
+                    received,
+                    BatchSlot(id=None, quantity=amount, days_left=days_left, arrives_in=transit),
+                )
             need -= quantity
             available[donor.key] -= quantity
+            after_sim = simulate(received, receiver.rate, pre_sorted=True)
 
             proposals.append({
                 "medicine_id": medicine.id,
@@ -119,9 +172,7 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
                 "distance_km": round(distance, 1),
                 "transit_days": transit,
                 "receiver_days_before": round(receiver.result.cover, 1),
-                "receiver_days_after": round(
-                    simulate(receiver.batches + arriving, receiver.rate).cover, 1
-                ),
+                "receiver_days_after": round(after_sim.cover, 1),
                 "waste_avoided": max(0, waste_before - waste_after),
                 "arrives_after_stockout": transit > receiver.result.cover,
                 "batches": picked,

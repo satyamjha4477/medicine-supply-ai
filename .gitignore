@@ -4,3 +4,8 @@ __pycache__/
 .env
 node_modules/
 dist/
+
+.coverage
+coverage/
+*.db-shm
+*.db-wal

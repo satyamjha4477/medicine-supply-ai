@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..config import EXPIRY_ALERT_DAYS, FORECAST_WINDOW_DAYS, TARGET_COVER_DAYS
 from ..models import Batch, Consumption, Facility, Medicine
-from .forecast import Simulation, daily_demand, simulate, trend_percent
+from .forecast import BatchSlot, Simulation, daily_demand, demand_std, simulate, trend_percent
 
 
 @dataclass(frozen=True)
@@ -19,8 +19,9 @@ class Position:
     facility: Facility
     medicine: Medicine
     rate: float
+    std_dev: float
     trend: int
-    batches: list[tuple[int, int]]
+    batches: list[BatchSlot]
     result: Simulation
 
     @property
@@ -29,7 +30,13 @@ class Position:
 
     @property
     def stock(self) -> int:
-        return sum(quantity for quantity, days_left in self.batches if days_left > 0)
+        """Unexpired on-hand stock currently available at the facility."""
+        return sum(b.quantity for b in self.batches if b.days_left > 0 and b.arrives_in == 0)
+
+    @property
+    def in_transit_stock(self) -> int:
+        """Unexpired stock approved and currently in transit to this facility."""
+        return sum(b.quantity for b in self.batches if b.days_left > 0 and b.arrives_in > 0)
 
     @property
     def status(self) -> str:
@@ -43,11 +50,20 @@ class Position:
 Positions = dict[tuple[int, int], Position]
 
 
-def load_positions(db: Session) -> Positions:
-    """Load everything with four queries, reading only the columns needed."""
-    today = date.today()
+def load_positions(
+    db: Session,
+    *,
+    medicine_id: int | None = None,
+    today: date | None = None,
+) -> Positions:
+    """Load positions with four bounded queries; optionally scoped to one medicine."""
+    today = today or date.today()
     facilities = db.scalars(select(Facility)).all()
-    medicines = db.scalars(select(Medicine)).all()
+
+    med_query = select(Medicine)
+    if medicine_id is not None:
+        med_query = med_query.where(Medicine.id == medicine_id)
+    medicines = db.scalars(med_query).all()
 
     history: dict[tuple[int, int], list[int]] = defaultdict(list)
     since = today - timedelta(days=2 * FORECAST_WINDOW_DAYS)
@@ -56,28 +72,48 @@ def load_positions(db: Session) -> Positions:
         .where(Consumption.day >= since)
         .order_by(Consumption.day)
     )
-    for facility_id, medicine_id, quantity in db.execute(usage):
-        history[(facility_id, medicine_id)].append(quantity)
+    if medicine_id is not None:
+        usage = usage.where(Consumption.medicine_id == medicine_id)
+    for facility_id, med_id, quantity in db.execute(usage):
+        history[(facility_id, med_id)].append(quantity)
 
-    batches: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    batches: dict[tuple[int, int], list[BatchSlot]] = defaultdict(list)
     stock = select(
-        Batch.facility_id, Batch.medicine_id, Batch.quantity, Batch.expiry_date
+        Batch.id,
+        Batch.facility_id,
+        Batch.medicine_id,
+        Batch.quantity,
+        Batch.expiry_date,
+        Batch.available_on,
     ).where(Batch.quantity > 0)
-    for facility_id, medicine_id, quantity, expiry in db.execute(stock):
-        batches[(facility_id, medicine_id)].append((quantity, (expiry - today).days))
+    if medicine_id is not None:
+        stock = stock.where(Batch.medicine_id == medicine_id)
+    for batch_id, facility_id, med_id, quantity, expiry, available_on in db.execute(stock):
+        arrives_in = max(0, (available_on - today).days) if available_on else 0
+        batches[(facility_id, med_id)].append(
+            BatchSlot(
+                id=batch_id,
+                quantity=quantity,
+                days_left=(expiry - today).days,
+                arrives_in=arrives_in,
+            )
+        )
 
     positions: Positions = {}
     for facility in facilities:
         for medicine in medicines:
             key = (facility.id, medicine.id)
-            rate = daily_demand(history[key])
+            series = history[key]
+            rate = daily_demand(series)
+            ordered_batches = sorted(batches[key], key=lambda b: (b.days_left, b.arrives_in))
             positions[key] = Position(
                 facility=facility,
                 medicine=medicine,
                 rate=rate,
-                trend=trend_percent(history[key]),
-                batches=batches[key],
-                result=simulate(batches[key], rate),
+                std_dev=demand_std(series),
+                trend=trend_percent(series),
+                batches=ordered_batches,
+                result=simulate(ordered_batches, rate, pre_sorted=True),
             )
     return positions
 
@@ -94,6 +130,7 @@ def shortage_rows(positions: Positions) -> list[dict]:
             "facility": p.facility.name,
             "medicine": p.medicine.name,
             "stock": p.stock,
+            "in_transit": p.in_transit_stock,
             "daily_demand": round(p.rate, 2),
             "trend_percent": p.trend,
             "days_left": round(p.result.cover, 1),

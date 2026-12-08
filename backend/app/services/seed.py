@@ -4,8 +4,8 @@ from datetime import date, timedelta
 
 from sqlalchemy import insert
 
-from ..database import Base, SessionLocal, engine
-from ..models import Batch, Consumption, Facility, Medicine, Transfer
+from ..database import Base, SessionLocal, db_write_lock, engine
+from ..models import Batch, Consumption, Facility, Medicine, PurchaseOrder, Transfer
 
 HISTORY_DAYS = 180
 
@@ -51,44 +51,61 @@ def seed_database() -> None:
     rng = random.Random(42)  # fixed seed: the same random numbers every run
     today = date.today()
 
-    Base.metadata.create_all(engine)
+    with db_write_lock:
+        Base.metadata.create_all(engine)
 
-    # One transaction: if anything fails, the old data stays as it was.
-    with SessionLocal.begin() as db:
-        for table in (Transfer, Consumption, Batch, Medicine, Facility):
-            db.query(table).delete()
+        # One transaction: if anything fails, the old data stays as it was.
+        with SessionLocal.begin() as db:
+            for table in (PurchaseOrder, Transfer, Consumption, Batch, Medicine, Facility):
+                db.query(table).delete()
 
-        facilities = [Facility(name=n, x_km=x, y_km=y) for n, x, y in FACILITIES]
-        medicines = [Medicine(name=n, lead_time_days=d) for n, d in MEDICINES]
-        db.add_all(facilities + medicines)
-        db.flush()  # sends the rows so that they get their id numbers
+            facilities = [Facility(name=n, x_km=x, y_km=y) for n, x, y in FACILITIES]
+            medicines = [Medicine(name=n, lead_time_days=d) for n, d in MEDICINES]
+            db.add_all(facilities + medicines)
+            db.flush()
 
-        for facility in facilities:
-            for medicine in medicines:
-                scenario = SCENARIO.get((facility.name, medicine.name))
-                if scenario:
-                    pattern, batches = scenario
-                    usage = [pattern[i % len(pattern)] for i in range(HISTORY_DAYS)]
-                elif (facility.name, medicine.name) == SPIKE:
-                    usage = [4] * (HISTORY_DAYS - 28) + [8] * 28
-                    batches = [(32, 200)]
-                else:
-                    rate = rng.randint(2, 12)
-                    usage = [max(0, round(rng.gauss(rate, rate * 0.25)))
-                             for _ in range(HISTORY_DAYS)]
-                    stock = rate * rng.randint(3, 60)  # 3 to 60 days of cover
-                    first = stock // 3
-                    batches = [(first, rng.randint(15, 90)),
-                               (stock - first, rng.randint(120, 365))]
+            for facility in facilities:
+                for medicine in medicines:
+                    scenario = SCENARIO.get((facility.name, medicine.name))
+                    if scenario:
+                        pattern, batches = scenario
+                        usage = [pattern[i % len(pattern)] for i in range(HISTORY_DAYS)]
+                    elif (facility.name, medicine.name) == SPIKE:
+                        usage = [4] * (HISTORY_DAYS - 28) + [8] * 28
+                        batches = [(32, 200)]
+                    else:
+                        rate = rng.randint(2, 12)
+                        usage = [
+                            max(0, round(rng.gauss(rate, rate * 0.25)))
+                            for _ in range(HISTORY_DAYS)
+                        ]
+                        stock = rate * rng.randint(3, 60)  # 3 to 60 days of cover
+                        first = stock // 3
+                        batches = [
+                            (first, rng.randint(15, 90)),
+                            (stock - first, rng.randint(120, 365)),
+                        ]
 
-                # One bulk insert is much faster than adding 180 objects.
-                db.execute(insert(Consumption), [
-                    {"facility_id": facility.id, "medicine_id": medicine.id,
-                     "day": today - timedelta(days=HISTORY_DAYS - i), "quantity": quantity}
-                    for i, quantity in enumerate(usage)
-                ])
+                    db.execute(
+                        insert(Consumption),
+                        [
+                            {
+                                "facility_id": facility.id,
+                                "medicine_id": medicine.id,
+                                "day": today - timedelta(days=HISTORY_DAYS - i),
+                                "quantity": quantity,
+                            }
+                            for i, quantity in enumerate(usage)
+                        ],
+                    )
 
-                for quantity, days_left in batches:
-                    db.add(Batch(
-                        facility_id=facility.id, medicine_id=medicine.id,
-                        quantity=quantity, expiry_date=today + timedelta(days=days_left)))
+                    for quantity, days_left in batches:
+                        db.add(
+                            Batch(
+                                facility_id=facility.id,
+                                medicine_id=medicine.id,
+                                quantity=quantity,
+                                expiry_date=today + timedelta(days=days_left),
+                                available_on=None,
+                            )
+                        )
