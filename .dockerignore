@@ -5,3 +5,5 @@
 **/.env
 **/dist
 .git
+.coverage
+**/coverage

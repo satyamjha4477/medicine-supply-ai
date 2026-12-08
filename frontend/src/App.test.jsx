@@ -278,3 +278,26 @@ test("shows an error when the server cannot be reached", async () => {
   render(<App />);
   expect((await screen.findByRole("alert")).textContent).toBe("Server unavailable");
 });
+
+test("validates login inputs, handles failed login, and cancels auth/reset dialogs", async () => {
+  const fetchMock = mockApi();
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+
+  const signInBtn = await screen.findByRole("button", { name: "Sign in" });
+  await userEvent.click(signInBtn);
+
+  // Short/blank credentials trigger inline validation.
+  await userEvent.click(screen.getAllByRole("button", { name: "Sign in" }).at(-1));
+  expect(screen.getByRole("alert").textContent).toMatch(/valid username and password/i);
+
+  // Invalid credentials surface server error.
+  await userEvent.type(screen.getByLabelText("Username"), "bad");
+  await userEvent.type(screen.getByLabelText("Password"), "wrongpass");
+  await userEvent.click(screen.getAllByRole("button", { name: "Sign in" }).at(-1));
+  expect(await screen.findByText(/invalid username or password/i)).toBeTruthy();
+
+  // Cancel closes auth dialog and restores focus.
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(signInBtn);
+});

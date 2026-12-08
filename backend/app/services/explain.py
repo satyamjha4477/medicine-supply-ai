@@ -116,6 +116,6 @@ async def explain(facts: str) -> dict:
     if key:
         try:
             return {"text": await ask_gemini(facts, key), "source": "gemini"}
-        except Exception:
+        except (httpx.HTTPError, KeyError, IndexError, ValueError):
             logger.exception("Gemini call failed")
     return {"text": facts, "source": "rules"}

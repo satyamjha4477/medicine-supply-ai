@@ -166,7 +166,7 @@ export default function App() {
           )}
         </div>
       </header>
-      <main id="content" tabIndex={-1}>
+      <main id="content" tabIndex={-1} aria-busy={busy}>
         {error && <p className="error" role="alert">{error}</p>}
         <p className={statusMessage ? "status-banner" : "sr-only"} role="status" aria-live="polite">
           {statusMessage}
@@ -175,7 +175,7 @@ export default function App() {
           <p role="status">Loading...</p>
         ) : (
           <>
-            <ul className="cards">
+            <ul className="cards" aria-label="Key supply metrics">
               {summarise(data).map(([label, value]) => (
                 <li key={label}><strong>{value}</strong>{label}</li>
               ))}
@@ -200,22 +200,22 @@ export default function App() {
             />
           </>
         )}
-        <p>All data is simulated. This is a decision-support prototype, not a medical system.</p>
       </main>
+      <p>All data is simulated. This is a decision-support prototype, not a medical system.</p>
       {choice && user && (
         <DecisionDialog
-          choice={choice}
-          user={user}
-          onConfirm={confirmDecision}
-          onCancel={() => setChoice(null)}
+        choice={choice}
+        user={user}
+        onConfirm={confirmDecision}
+        onCancel={() => setChoice(null)}
         />
       )}
       {authOpen && (
         <AuthDialog
-          demoMode={Boolean(data?.demo_mode)}
-          busy={busy}
-          onLogin={handleLogin}
-          onCancel={() => setAuthOpen(false)}
+        demoMode={Boolean(data?.demo_mode)}
+        busy={busy}
+        onLogin={handleLogin}
+        onCancel={() => setAuthOpen(false)}
         />
       )}
       {confirmReset && (

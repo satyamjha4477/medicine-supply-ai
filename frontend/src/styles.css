@@ -2,21 +2,22 @@ body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color
 header { background: #0b4f6c; color: #fff; padding: 16px 24px; display: flex; gap: 16px;
          flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.user-badge { font-size: 14px; background: rgb(255 255 255 / 0.16); padding: 6px 10px; border-radius: 6px; }
-h1 { font-size: 20px; margin: 0; }
-h2 { font-size: 16px; margin: 0 0 12px; }
+.user-badge { font-size: 0.875rem; background: rgb(255 255 255 / 0.16); padding: 6px 10px; border-radius: 6px; }
+h1 { font-size: 1.25rem; margin: 0; }
+h2 { font-size: 1rem; margin: 0 0 12px; }
 main { max-width: 1160px; margin: 0 auto; padding: 16px; }
+footer { max-width: 1160px; margin: 0 auto 24px; padding: 0 16px; font-size: 0.875rem; }
 section { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
 .scroll { overflow: auto; max-height: 420px; }
 .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 0; list-style: none; }
 .cards li { background: #fff; border-radius: 8px; padding: 12px 16px; flex: 1; min-width: 160px; }
-.cards strong { display: block; font-size: 26px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cards strong { display: block; font-size: 1.625rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e8ed; }
 thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
 tbody th { font-weight: 600; }
 button { border: 1px solid transparent; border-radius: 6px; padding: 8px 12px; cursor: pointer;
-         background: #0b4f6c; color: #fff; font: inherit; font-size: 14px; }
+         background: #0b4f6c; color: #fff; font: inherit; font-size: 0.875rem; }
 button.plain { background: #e3e8ed; color: #1c2733; border-color: #c5cfd9; }
 button.danger { background: #b00020; color: #fff; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -28,23 +29,26 @@ header :focus-visible { outline-color: #ffd166; }
 .in-transit { color: #0b4f6c; font-weight: 600; }
 .received { color: #0b5d1e; font-weight: 600; }
 .explanation { background: #eef6fa; border-radius: 6px; padding: 12px; margin: 0 0 12px; }
-.notice { background: #eef6fa; color: #1c2733; border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-size: 14px; }
+.notice { background: #eef6fa; color: #1c2733; border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-size: 0.875rem; }
 .status-banner { background: #eaf7ee; color: #0b5d1e; border-radius: 6px; padding: 12px; margin: 0 0 12px; }
 .error { background: #fdecee; color: #b00020; border-radius: 6px; padding: 12px; margin: 0 0 12px; }
-.field-error { color: #b00020; font-size: 13px; margin: -10px 0 12px; }
+.field-error { color: #b00020; font-size: 0.8125rem; margin: -10px 0 12px; }
 .filter-bar { margin-bottom: 12px; max-width: 320px; }
 .demo-hints { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
-.demo-hints button { padding: 4px 8px; font-size: 12px; }
+.demo-hints button { padding: 4px 8px; font-size: 0.75rem; }
 dialog { border: 1px solid #c5cfd9; border-radius: 8px; padding: 20px; width: min(400px, 92vw); }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
-label { display: grid; gap: 4px; margin-bottom: 14px; font-size: 14px; }
+label { display: grid; gap: 4px; margin-bottom: 14px; font-size: 0.875rem; }
 input, textarea { padding: 8px; border: 1px solid #6b7785; border-radius: 6px; font: inherit; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #b00020; border-width: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; background: #fff; color: #1c2733; padding: 8px; z-index: 2; }
-@media (max-width: 600px) { header, main { padding: 12px; } th, td { padding: 6px; } }
+@media (max-width: 600px) { header, main, footer { padding-left: 12px; padding-right: 12px; } th, td { padding: 6px; } }
 @media (forced-colors: active) {
   button, dialog, input, textarea { border: 1px solid ButtonText; }
   :focus-visible { outline: 3px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

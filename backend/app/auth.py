@@ -57,9 +57,9 @@ def verify_password(password: str, stored: str) -> bool:
 
 # Built-in simulated hospital staff accounts (active when DEMO_MODE=true or no custom users set).
 _DEMO_ACCOUNTS: dict[str, tuple[str, str, str]] = {
-    "asha": ("Dr. Asha Mehta", "approver", hash_password("pharmacist123", "01" * 16)),
-    "admin": ("Chief Pharmacist Admin", "admin", hash_password("admin123", "02" * 16)),
-    "viewer": ("Ward Observer", "viewer", hash_password("viewer123", "03" * 16)),
+    "asha": ("Dr. Asha Mehta", "approver", hash_password("pharmacist123")),
+    "admin": ("Chief Pharmacist Admin", "admin", hash_password("admin123")),
+    "viewer": ("Ward Observer", "viewer", hash_password("viewer123")),
 }
 
 
@@ -118,7 +118,7 @@ def parse_session_token(token: str) -> User | None:
     padded = payload_b64 + "=" * (-len(payload_b64) % 4)
     try:
         data = json.loads(base64.urlsafe_b64decode(padded))
-    except Exception:
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
     if int(data.get("exp", 0)) < int(time.time()):
         return None
