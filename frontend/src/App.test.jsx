@@ -301,3 +301,40 @@ test("validates login inputs, handles failed login, and cancels auth/reset dialo
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(document.activeElement).toBe(signInBtn);
 });
+test("covers auth validation, demo quick-fill buttons, failed login, and dialog cancel", async () => {
+  const fetchMock = mockApi();
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+
+  const signInBtn = await screen.findByRole("button", { name: "Sign in" });
+  await userEvent.click(signInBtn);
+
+  // Blank submit triggers client validation.
+  await userEvent.click(screen.getAllByRole("button", { name: "Sign in" }).at(-1));
+  expect(screen.getByRole("alert").textContent).toMatch(/valid username and password/i);
+
+  // Exercise Demo Admin and Demo Viewer quick-fill buttons.
+  await userEvent.click(screen.getByRole("button", { name: "Demo Admin" }));
+  expect(screen.getByLabelText("Username").value).toBe("admin");
+  await userEvent.click(screen.getByRole("button", { name: "Demo Viewer" }));
+  expect(screen.getByLabelText("Username").value).toBe("viewer");
+
+  // Failed login displays server error.
+  await userEvent.clear(screen.getByLabelText("Username"));
+  await userEvent.type(screen.getByLabelText("Username"), "bad");
+  await userEvent.click(screen.getAllByRole("button", { name: "Sign in" }).at(-1));
+  expect(await screen.findByText(/invalid username or password/i)).toBeTruthy();
+
+  // Cancel closes AuthDialog and restores focus.
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(signInBtn);
+
+  // Sign in as admin, open ConfirmDialog, and cancel it to verify focus restoration.
+  await userEvent.click(signInBtn);
+  await userEvent.click(screen.getByRole("button", { name: "Demo Admin" }));
+  await userEvent.click(screen.getAllByRole("button", { name: "Sign in" }).at(-1));
+  const resetBtn = await screen.findByRole("button", { name: "Reset demo data" });
+  await userEvent.click(resetBtn);
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(resetBtn);
+});

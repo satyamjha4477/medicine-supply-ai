@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1796754773244" clover="3.2.0">
-  <project timestamp="1796754773244" name="All files">
-    <metrics statements="242" coveredstatements="221" conditionals="145" coveredconditionals="112" methods="112" coveredmethods="102" elements="499" coveredelements="435" complexity="0" loc="242" ncloc="242" packages="2" files="11" classes="11"/>
+<coverage generated="1796796720680" clover="3.2.0">
+  <project timestamp="1796796720680" name="All files">
+    <metrics statements="242" coveredstatements="230" conditionals="145" coveredconditionals="118" methods="112" coveredmethods="108" elements="499" coveredelements="456" complexity="0" loc="242" ncloc="242" packages="2" files="11" classes="11"/>
     <package name="src">
-      <metrics statements="104" coveredstatements="98" conditionals="54" coveredconditionals="46" methods="39" coveredmethods="36"/>
+      <metrics statements="104" coveredstatements="100" conditionals="54" coveredconditionals="46" methods="39" coveredmethods="38"/>
       <file name="App.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\App.jsx">
-        <metrics statements="69" coveredstatements="65" conditionals="35" coveredconditionals="33" methods="23" coveredmethods="21"/>
-        <line num="22" count="32" type="stmt"/>
-        <line num="23" count="32" type="stmt"/>
-        <line num="24" count="32" type="stmt"/>
-        <line num="25" count="32" type="stmt"/>
-        <line num="26" count="32" type="stmt"/>
-        <line num="27" count="32" type="stmt"/>
-        <line num="28" count="32" type="stmt"/>
-        <line num="29" count="32" type="stmt"/>
-        <line num="30" count="32" type="stmt"/>
-        <line num="31" count="32" type="stmt"/>
-        <line num="33" count="32" type="stmt"/>
-        <line num="34" count="32" type="cond" truecount="3" falsecount="0"/>
-        <line num="36" count="32" type="stmt"/>
-        <line num="37" count="16" type="cond" truecount="5" falsecount="0"/>
-        <line num="38" count="4" type="stmt"/>
-        <line num="39" count="4" type="stmt"/>
-        <line num="43" count="32" type="cond" truecount="1" falsecount="0"/>
-        <line num="44" count="12" type="stmt"/>
-        <line num="45" count="12" type="stmt"/>
-        <line num="50" count="11" type="stmt"/>
-        <line num="51" count="11" type="stmt"/>
-        <line num="52" count="11" type="stmt"/>
+        <metrics statements="69" coveredstatements="67" conditionals="35" coveredconditionals="33" methods="23" coveredmethods="23"/>
+        <line num="22" count="49" type="stmt"/>
+        <line num="23" count="49" type="stmt"/>
+        <line num="24" count="49" type="stmt"/>
+        <line num="25" count="49" type="stmt"/>
+        <line num="26" count="49" type="stmt"/>
+        <line num="27" count="49" type="stmt"/>
+        <line num="28" count="49" type="stmt"/>
+        <line num="29" count="49" type="stmt"/>
+        <line num="30" count="49" type="stmt"/>
+        <line num="31" count="49" type="stmt"/>
+        <line num="33" count="49" type="stmt"/>
+        <line num="34" count="49" type="cond" truecount="3" falsecount="0"/>
+        <line num="36" count="49" type="stmt"/>
+        <line num="37" count="26" type="cond" truecount="5" falsecount="0"/>
+        <line num="38" count="7" type="stmt"/>
+        <line num="39" count="7" type="stmt"/>
+        <line num="43" count="49" type="cond" truecount="1" falsecount="0"/>
+        <line num="44" count="14" type="stmt"/>
+        <line num="45" count="14" type="stmt"/>
+        <line num="50" count="13" type="stmt"/>
+        <line num="51" count="13" type="stmt"/>
+        <line num="52" count="13" type="stmt"/>
         <line num="54" count="1" type="cond" truecount="1" falsecount="1"/>
-        <line num="58" count="32" type="stmt"/>
-        <line num="59" count="6" type="stmt"/>
-        <line num="63" count="2" type="stmt"/>
-        <line num="64" count="2" type="stmt"/>
+        <line num="58" count="49" type="stmt"/>
+        <line num="59" count="8" type="stmt"/>
+        <line num="63" count="6" type="stmt"/>
+        <line num="64" count="6" type="stmt"/>
         <line num="68" count="3" type="stmt"/>
         <line num="69" count="3" type="stmt"/>
         <line num="73" count="6" type="stmt"/>
@@ -47,14 +47,14 @@
         <line num="84" count="6" type="stmt"/>
         <line num="86" count="6" type="stmt"/>
         <line num="87" count="6" type="stmt"/>
-        <line num="91" count="1" type="stmt"/>
-        <line num="92" count="1" type="stmt"/>
-        <line num="93" count="1" type="stmt"/>
-        <line num="94" count="1" type="stmt"/>
-        <line num="95" count="1" type="stmt"/>
-        <line num="96" count="1" type="stmt"/>
-        <line num="97" count="1" type="stmt"/>
-        <line num="99" count="1" type="stmt"/>
+        <line num="91" count="4" type="stmt"/>
+        <line num="92" count="4" type="stmt"/>
+        <line num="93" count="4" type="stmt"/>
+        <line num="94" count="2" type="stmt"/>
+        <line num="95" count="2" type="stmt"/>
+        <line num="96" count="2" type="stmt"/>
+        <line num="97" count="2" type="stmt"/>
+        <line num="99" count="4" type="stmt"/>
         <line num="104" count="1" type="stmt"/>
         <line num="108" count="2" type="stmt"/>
         <line num="109" count="2" type="stmt"/>
@@ -66,38 +66,38 @@
         <line num="126" count="1" type="stmt"/>
         <line num="132" count="1" type="stmt"/>
         <line num="133" count="1" type="stmt"/>
-        <line num="136" count="32" type="cond" truecount="2" falsecount="0"/>
-        <line num="137" count="32" type="stmt"/>
-        <line num="139" count="32" type="stmt"/>
-        <line num="153" count="1" type="stmt"/>
-        <line num="162" count="1" type="stmt"/>
-        <line num="180" count="100" type="stmt"/>
+        <line num="136" count="49" type="cond" truecount="2" falsecount="0"/>
+        <line num="137" count="49" type="stmt"/>
+        <line num="139" count="49" type="stmt"/>
+        <line num="153" count="4" type="stmt"/>
+        <line num="162" count="2" type="stmt"/>
+        <line num="180" count="160" type="stmt"/>
         <line num="210" count="1" type="stmt"/>
-        <line num="218" count="0" type="stmt"/>
-        <line num="228" count="0" type="stmt"/>
+        <line num="218" count="2" type="stmt"/>
+        <line num="228" count="1" type="stmt"/>
       </file>
       <file name="api.js" path="C:\Users\satya\medicine-supply-ai\frontend\src\api.js">
         <metrics statements="31" coveredstatements="29" conditionals="19" coveredconditionals="13" methods="12" coveredmethods="11"/>
-        <line num="3" count="44" type="cond" truecount="2" falsecount="0"/>
-        <line num="4" count="44" type="cond" truecount="2" falsecount="0"/>
-        <line num="5" count="44" type="cond" truecount="4" falsecount="0"/>
-        <line num="6" count="7" type="stmt"/>
-        <line num="9" count="44" type="stmt"/>
-        <line num="14" count="44" type="stmt"/>
-        <line num="15" count="44" type="cond" truecount="2" falsecount="0"/>
-        <line num="16" count="3" type="stmt"/>
-        <line num="17" count="3" type="cond" truecount="1" falsecount="1"/>
-        <line num="18" count="3" type="stmt"/>
+        <line num="3" count="53" type="cond" truecount="2" falsecount="0"/>
+        <line num="4" count="53" type="cond" truecount="2" falsecount="0"/>
+        <line num="5" count="53" type="cond" truecount="4" falsecount="0"/>
+        <line num="6" count="10" type="stmt"/>
+        <line num="9" count="53" type="stmt"/>
+        <line num="14" count="53" type="stmt"/>
+        <line num="15" count="53" type="cond" truecount="2" falsecount="0"/>
+        <line num="16" count="5" type="stmt"/>
+        <line num="17" count="5" type="cond" truecount="1" falsecount="1"/>
+        <line num="18" count="5" type="stmt"/>
         <line num="19" count="0" type="cond" truecount="0" falsecount="4"/>
         <line num="20" count="0" type="stmt"/>
-        <line num="22" count="3" type="stmt"/>
-        <line num="24" count="41" type="stmt"/>
-        <line num="27" count="12" type="stmt"/>
+        <line num="22" count="5" type="stmt"/>
+        <line num="24" count="48" type="stmt"/>
+        <line num="27" count="14" type="stmt"/>
         <line num="28" count="1" type="stmt"/>
-        <line num="29" count="1" type="stmt"/>
+        <line num="29" count="4" type="stmt"/>
         <line num="34" count="1" type="stmt"/>
-        <line num="36" count="12" type="stmt"/>
-        <line num="37" count="12" type="stmt"/>
+        <line num="36" count="14" type="stmt"/>
+        <line num="37" count="14" type="stmt"/>
         <line num="38" count="1" type="stmt"/>
         <line num="39" count="1" type="stmt"/>
         <line num="40" count="1" type="stmt"/>
@@ -112,62 +112,62 @@
       </file>
       <file name="summary.js" path="C:\Users\satya\medicine-supply-ai\frontend\src\summary.js">
         <metrics statements="4" coveredstatements="4" conditionals="0" coveredconditionals="0" methods="4" coveredmethods="4"/>
-        <line num="3" count="26" type="stmt"/>
-        <line num="4" count="28" type="stmt"/>
-        <line num="5" count="28" type="stmt"/>
-        <line num="7" count="27" type="stmt"/>
+        <line num="3" count="41" type="stmt"/>
+        <line num="4" count="43" type="stmt"/>
+        <line num="5" count="43" type="stmt"/>
+        <line num="7" count="42" type="stmt"/>
       </file>
     </package>
     <package name="src.components">
-      <metrics statements="138" coveredstatements="123" conditionals="91" coveredconditionals="66" methods="73" coveredmethods="66"/>
+      <metrics statements="138" coveredstatements="130" conditionals="91" coveredconditionals="72" methods="73" coveredmethods="70"/>
       <file name="AuthDialog.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\AuthDialog.jsx">
-        <metrics statements="27" coveredstatements="18" conditionals="20" coveredconditionals="13" methods="9" coveredmethods="4"/>
-        <line num="4" count="3" type="stmt"/>
-        <line num="5" count="3" type="stmt"/>
-        <line num="6" count="3" type="stmt"/>
-        <line num="7" count="3" type="stmt"/>
-        <line num="8" count="3" type="stmt"/>
-        <line num="9" count="3" type="stmt"/>
-        <line num="10" count="3" type="stmt"/>
-        <line num="11" count="3" type="stmt"/>
-        <line num="13" count="3" type="stmt"/>
-        <line num="14" count="1" type="cond" truecount="3" falsecount="1"/>
-        <line num="18" count="1" type="stmt"/>
-        <line num="19" count="1" type="stmt"/>
-        <line num="20" count="1" type="cond" truecount="3" falsecount="1"/>
-        <line num="21" count="0" type="stmt"/>
-        <line num="22" count="0" type="stmt"/>
-        <line num="24" count="1" type="stmt"/>
-        <line num="25" count="1" type="stmt"/>
-        <line num="26" count="1" type="stmt"/>
-        <line num="28" count="0" type="stmt"/>
+        <metrics statements="27" coveredstatements="25" conditionals="20" coveredconditionals="19" methods="9" coveredmethods="8"/>
+        <line num="4" count="32" type="stmt"/>
+        <line num="5" count="32" type="stmt"/>
+        <line num="6" count="32" type="stmt"/>
+        <line num="7" count="32" type="stmt"/>
+        <line num="8" count="32" type="stmt"/>
+        <line num="9" count="32" type="stmt"/>
+        <line num="10" count="32" type="stmt"/>
+        <line num="11" count="32" type="stmt"/>
+        <line num="13" count="32" type="stmt"/>
+        <line num="14" count="4" type="cond" truecount="3" falsecount="1"/>
+        <line num="18" count="6" type="stmt"/>
+        <line num="19" count="6" type="stmt"/>
+        <line num="20" count="6" type="cond" truecount="4" falsecount="0"/>
+        <line num="21" count="2" type="stmt"/>
+        <line num="22" count="2" type="stmt"/>
+        <line num="24" count="4" type="stmt"/>
+        <line num="25" count="4" type="stmt"/>
+        <line num="26" count="4" type="stmt"/>
+        <line num="28" count="2" type="stmt"/>
         <line num="33" count="0" type="stmt"/>
         <line num="34" count="0" type="stmt"/>
-        <line num="37" count="3" type="stmt"/>
+        <line num="37" count="32" type="stmt"/>
         <line num="46" count="1" type="stmt"/>
-        <line num="53" count="0" type="stmt"/>
-        <line num="60" count="0" type="stmt"/>
-        <line num="71" count="0" type="stmt"/>
-        <line num="84" count="0" type="stmt"/>
+        <line num="53" count="2" type="stmt"/>
+        <line num="60" count="1" type="stmt"/>
+        <line num="71" count="7" type="stmt"/>
+        <line num="84" count="9" type="stmt"/>
       </file>
       <file name="ConfirmDialog.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\ConfirmDialog.jsx">
         <metrics statements="8" coveredstatements="6" conditionals="4" coveredconditionals="3" methods="3" coveredmethods="2"/>
-        <line num="4" count="1" type="stmt"/>
-        <line num="5" count="1" type="stmt"/>
-        <line num="6" count="1" type="stmt"/>
-        <line num="8" count="1" type="stmt"/>
-        <line num="9" count="1" type="cond" truecount="3" falsecount="1"/>
+        <line num="4" count="2" type="stmt"/>
+        <line num="5" count="2" type="stmt"/>
+        <line num="6" count="2" type="stmt"/>
+        <line num="8" count="2" type="stmt"/>
+        <line num="9" count="2" type="cond" truecount="3" falsecount="1"/>
         <line num="13" count="0" type="stmt"/>
         <line num="14" count="0" type="stmt"/>
-        <line num="17" count="1" type="stmt"/>
+        <line num="17" count="2" type="stmt"/>
       </file>
       <file name="DataTable.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\DataTable.jsx">
         <metrics statements="5" coveredstatements="5" conditionals="6" coveredconditionals="4" methods="4" coveredmethods="4"/>
-        <line num="3" count="227" type="cond" truecount="1" falsecount="1"/>
-        <line num="4" count="227" type="stmt"/>
-        <line num="13" count="1755" type="stmt"/>
-        <line num="19" count="259" type="cond" truecount="1" falsecount="1"/>
-        <line num="21" count="1947" type="cond" truecount="2" falsecount="0"/>
+        <line num="3" count="332" type="cond" truecount="1" falsecount="1"/>
+        <line num="4" count="332" type="stmt"/>
+        <line num="13" count="2580" type="stmt"/>
+        <line num="19" count="379" type="cond" truecount="1" falsecount="1"/>
+        <line num="21" count="2862" type="cond" truecount="2" falsecount="0"/>
       </file>
       <file name="DecisionDialog.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\DecisionDialog.jsx">
         <metrics statements="23" coveredstatements="21" conditionals="22" coveredconditionals="19" methods="5" coveredmethods="4"/>
@@ -197,46 +197,46 @@
       </file>
       <file name="Reports.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\Reports.jsx">
         <metrics statements="29" coveredstatements="29" conditionals="16" coveredconditionals="12" methods="21" coveredmethods="21"/>
-        <line num="5" count="1137" type="stmt"/>
+        <line num="5" count="1632" type="stmt"/>
         <line num="7" count="1" type="stmt"/>
-        <line num="11" count="35" type="stmt"/>
+        <line num="11" count="50" type="stmt"/>
         <line num="16" count="1" type="stmt"/>
         <line num="25" count="1" type="stmt"/>
-        <line num="45" count="35" type="stmt"/>
-        <line num="46" count="35" type="stmt"/>
-        <line num="48" count="35" type="stmt"/>
-        <line num="53" count="35" type="stmt"/>
-        <line num="54" count="35" type="stmt"/>
-        <line num="55" count="35" type="stmt"/>
-        <line num="59" count="35" type="stmt"/>
+        <line num="45" count="50" type="stmt"/>
+        <line num="46" count="50" type="stmt"/>
+        <line num="48" count="50" type="stmt"/>
+        <line num="53" count="50" type="stmt"/>
+        <line num="54" count="50" type="stmt"/>
+        <line num="55" count="50" type="stmt"/>
+        <line num="59" count="50" type="stmt"/>
         <line num="64" count="1" type="stmt"/>
-        <line num="72" count="35" type="stmt"/>
-        <line num="80" count="35" type="cond" truecount="1" falsecount="1"/>
-        <line num="87" count="35" type="cond" truecount="1" falsecount="1"/>
-        <line num="88" count="35" type="cond" truecount="1" falsecount="1"/>
-        <line num="92" count="35" type="cond" truecount="1" falsecount="1"/>
+        <line num="72" count="50" type="stmt"/>
+        <line num="80" count="50" type="cond" truecount="1" falsecount="1"/>
+        <line num="87" count="50" type="cond" truecount="1" falsecount="1"/>
+        <line num="88" count="50" type="cond" truecount="1" falsecount="1"/>
+        <line num="92" count="50" type="cond" truecount="1" falsecount="1"/>
         <line num="98" count="1" type="stmt"/>
-        <line num="108" count="35" type="stmt"/>
-        <line num="109" count="35" type="cond" truecount="2" falsecount="0"/>
+        <line num="108" count="50" type="stmt"/>
+        <line num="109" count="50" type="cond" truecount="2" falsecount="0"/>
         <line num="112" count="24" type="cond" truecount="2" falsecount="0"/>
-        <line num="117" count="35" type="stmt"/>
-        <line num="124" count="35" type="stmt"/>
-        <line num="132" count="35" type="stmt"/>
-        <line num="140" count="35" type="stmt"/>
-        <line num="148" count="35" type="stmt"/>
+        <line num="117" count="50" type="stmt"/>
+        <line num="124" count="50" type="stmt"/>
+        <line num="132" count="50" type="stmt"/>
+        <line num="140" count="50" type="stmt"/>
+        <line num="148" count="50" type="stmt"/>
         <line num="159" count="10" type="stmt"/>
-        <line num="168" count="67" type="stmt"/>
+        <line num="168" count="97" type="stmt"/>
       </file>
       <file name="Section.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\Section.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
-        <line num="4" count="227" type="stmt"/>
-        <line num="5" count="227" type="stmt"/>
+        <line num="4" count="332" type="stmt"/>
+        <line num="5" count="332" type="stmt"/>
       </file>
       <file name="Shortages.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\Shortages.jsx">
         <metrics statements="28" coveredstatements="26" conditionals="12" coveredconditionals="6" methods="15" coveredmethods="15"/>
-        <line num="7" count="27" type="stmt"/>
-        <line num="8" count="27" type="stmt"/>
-        <line num="10" count="27" type="stmt"/>
+        <line num="7" count="42" type="stmt"/>
+        <line num="8" count="42" type="stmt"/>
+        <line num="10" count="42" type="stmt"/>
         <line num="13" count="1" type="stmt"/>
         <line num="14" count="1" type="stmt"/>
         <line num="15" count="1" type="stmt"/>
@@ -248,39 +248,39 @@
         <line num="22" count="1" type="stmt"/>
         <line num="24" count="0" type="cond" truecount="0" falsecount="2"/>
         <line num="25" count="0" type="stmt"/>
-        <line num="29" count="27" type="stmt"/>
-        <line num="30" count="27" type="stmt"/>
-        <line num="31" count="27" type="stmt"/>
-        <line num="32" count="27" type="stmt"/>
-        <line num="33" count="27" type="cond" truecount="1" falsecount="1"/>
-        <line num="34" count="27" type="stmt"/>
-        <line num="35" count="27" type="cond" truecount="1" falsecount="1"/>
-        <line num="36" count="27" type="stmt"/>
-        <line num="37" count="27" type="stmt"/>
-        <line num="38" count="27" type="stmt"/>
-        <line num="42" count="27" type="stmt"/>
+        <line num="29" count="42" type="stmt"/>
+        <line num="30" count="42" type="stmt"/>
+        <line num="31" count="42" type="stmt"/>
+        <line num="32" count="42" type="stmt"/>
+        <line num="33" count="42" type="cond" truecount="1" falsecount="1"/>
+        <line num="34" count="42" type="stmt"/>
+        <line num="35" count="42" type="cond" truecount="1" falsecount="1"/>
+        <line num="36" count="42" type="stmt"/>
+        <line num="37" count="42" type="stmt"/>
+        <line num="38" count="42" type="stmt"/>
+        <line num="42" count="42" type="stmt"/>
         <line num="45" count="1" type="stmt"/>
-        <line num="54" count="27" type="stmt"/>
-        <line num="63" count="27" type="stmt"/>
+        <line num="54" count="42" type="stmt"/>
+        <line num="63" count="42" type="stmt"/>
       </file>
       <file name="Transfers.jsx" path="C:\Users\satya\medicine-supply-ai\frontend\src\components\Transfers.jsx">
         <metrics statements="16" coveredstatements="16" conditionals="11" coveredconditionals="9" methods="15" coveredmethods="15"/>
-        <line num="5" count="25" type="cond" truecount="1" falsecount="1"/>
-        <line num="6" count="50" type="stmt"/>
-        <line num="10" count="25" type="stmt"/>
-        <line num="11" count="25" type="stmt"/>
-        <line num="12" count="25" type="stmt"/>
-        <line num="13" count="25" type="stmt"/>
-        <line num="14" count="25" type="stmt"/>
-        <line num="15" count="25" type="stmt"/>
-        <line num="16" count="25" type="stmt"/>
-        <line num="20" count="25" type="stmt"/>
-        <line num="29" count="25" type="stmt"/>
-        <line num="33" count="25" type="stmt"/>
+        <line num="5" count="40" type="cond" truecount="1" falsecount="1"/>
+        <line num="6" count="80" type="stmt"/>
+        <line num="10" count="40" type="stmt"/>
+        <line num="11" count="40" type="stmt"/>
+        <line num="12" count="40" type="stmt"/>
+        <line num="13" count="40" type="stmt"/>
+        <line num="14" count="40" type="stmt"/>
+        <line num="15" count="40" type="stmt"/>
+        <line num="16" count="40" type="stmt"/>
+        <line num="20" count="40" type="stmt"/>
+        <line num="29" count="40" type="stmt"/>
+        <line num="33" count="40" type="stmt"/>
         <line num="38" count="1" type="stmt"/>
         <line num="47" count="2" type="stmt"/>
-        <line num="56" count="25" type="stmt"/>
-        <line num="65" count="25" type="stmt"/>
+        <line num="56" count="40" type="stmt"/>
+        <line num="65" count="40" type="stmt"/>
       </file>
     </package>
   </project>

@@ -1,6 +1,7 @@
 """Unit tests for pure decision logic, security helpers, and async Gemini integration."""
 import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -14,6 +15,7 @@ from app.auth import (
     verify_password,
 )
 from app.models import Facility, Medicine
+from app.security import RateLimit, client_ip, is_https
 from app.services import explain as explain_module
 from app.services.analysis import Position, distance_km, expiry_rows, shortage_rows
 from app.services.forecast import (
@@ -269,7 +271,33 @@ class ExplainTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res, {"text": "facts-offline", "source": "rules"})
         finally:
             explain_module.set_http_client(None)
+class SecurityHelperTests(unittest.TestCase):
+    def test_is_https_and_client_ip_respect_trust_proxy(self):
+        https_req = SimpleNamespace(url=SimpleNamespace(scheme="https"), headers={})
+        self.assertTrue(is_https(https_req))
 
+        req = SimpleNamespace(
+            headers={"x-forwarded-for": "203.0.113.9, 10.0.0.1"},
+            client=SimpleNamespace(host="127.0.0.1"),
+        )
+        with patch.dict(os.environ, {"TRUST_PROXY": "false"}):
+            self.assertEqual(client_ip(req), "127.0.0.1")
+        with patch.dict(os.environ, {"TRUST_PROXY": "true"}):
+            self.assertEqual(client_ip(req), "203.0.113.9")
+
+    def test_rate_limit_expires_entries_and_prunes_stale_buckets(self):
+        limiter = RateLimit(limit=1, window_seconds=60, max_buckets=2)
+        req_a = SimpleNamespace(headers={}, client=SimpleNamespace(host="198.51.100.7"))
+        req_b = SimpleNamespace(headers={}, client=SimpleNamespace(host="198.51.100.8"))
+        req_c = SimpleNamespace(headers={}, client=SimpleNamespace(host="198.51.100.9"))
+        with patch("app.security.time.monotonic", return_value=100.0):
+            limiter(req_a)
+        with patch("app.security.time.monotonic", return_value=161.0):
+            limiter(req_a)  # Window expired; pops old timestamp and succeeds.
+        with patch("app.security.time.monotonic", return_value=162.0):
+            limiter(req_b)
+        with patch("app.security.time.monotonic", return_value=230.0):
+            limiter(req_c)  # Bucket cap reached; prunes stale buckets.
 
 if __name__ == "__main__":
     unittest.main()

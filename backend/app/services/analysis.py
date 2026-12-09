@@ -166,4 +166,4 @@ def expiry_rows(positions: Positions) -> list[dict]:
         for quantity, days_left, wasted in p.result.waste
         if wasted > 0 or days_left <= EXPIRY_ALERT_DAYS
     ]
-    return sorted(rows, key=lambda row: (-row["likely_wasted"], row["expires_in_days"]))
+    return sorted(rows, key=lambda row:(-row["likely_wasted"], row["expires_in_days"]))
