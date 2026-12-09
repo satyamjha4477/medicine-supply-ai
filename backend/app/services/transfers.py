@@ -25,6 +25,7 @@ def current_proposals(
     medicine_id: int | None = None,
     today: date | None = None,
 ) -> list[dict]:
+    """Compute active transfer proposals while excluding routes in rejection cooldown."""
     today = today or date.today()
     cutoff = today - timedelta(days=REJECTION_COOLDOWN_DAYS)
     query = select(Transfer.medicine_id, Transfer.from_id, Transfer.to_id).where(

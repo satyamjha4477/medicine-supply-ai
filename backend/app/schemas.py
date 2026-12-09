@@ -7,10 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class StrictRequest(BaseModel):
+    """Base request model that strips whitespace and rejects unknown fields."""
+
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
 
 class LoginRequest(StrictRequest):
+    """Username and password credentials submitted for session login."""
+
     username: str = Field(min_length=2, max_length=40)
     password: str = Field(min_length=4, max_length=128)
 
@@ -34,22 +38,30 @@ class PurchaseOrderRequest(StrictRequest):
 
 
 class HealthResponse(BaseModel):
+    """Liveness check response payload."""
+
     status: Literal["ok"]
 
 
 class UserInfo(BaseModel):
+    """Public profile and RBAC role for an authenticated user."""
+
     username: str
     name: str
     role: Literal["viewer", "approver", "admin"]
 
 
 class AuthMeResponse(BaseModel):
+    """Current session authentication state and demo mode status."""
+
     authenticated: bool
     user: UserInfo | None = None
     demo_mode: bool
 
 
 class ShortageRow(BaseModel):
+    """Predicted stockout warning or critical shortage for one facility-medicine pair."""
+
     facility_id: int
     medicine_id: int
     facility: str
@@ -64,11 +76,15 @@ class ShortageRow(BaseModel):
 
 
 class LotDetail(BaseModel):
+    """Public summary of one source batch included in a transfer proposal."""
+
     quantity: int
     expires_in_days: int
 
 
 class TransferProposalRow(BaseModel):
+    """Recommended inter-facility stock transfer with transit and waste impact."""
+
     medicine_id: int
     from_id: int
     to_id: int
@@ -88,6 +104,8 @@ class TransferProposalRow(BaseModel):
 
 
 class ExpiryRow(BaseModel):
+    """Batch projected to waste stock or expire within the alert window."""
+
     facility: str
     medicine: str
     quantity: int
@@ -97,6 +115,8 @@ class ExpiryRow(BaseModel):
 
 
 class ProcurementRow(BaseModel):
+    """Supplier reorder recommendation adjusted for lead time and open orders."""
+
     facility_id: int
     medicine_id: int
     facility: str
@@ -109,6 +129,8 @@ class ProcurementRow(BaseModel):
 
 
 class HistoryRow(BaseModel):
+    """Recorded approve, receive, or reject decision in the transfer audit trail."""
+
     id: int
     medicine: str
     from_facility: str = Field(alias="from")
@@ -125,6 +147,8 @@ class HistoryRow(BaseModel):
 
 
 class OpenOrderRow(BaseModel):
+    """Open supplier purchase order awaiting delivery."""
+
     id: int
     facility: str
     medicine: str
@@ -136,6 +160,8 @@ class OpenOrderRow(BaseModel):
 
 
 class DashboardResponse(BaseModel):
+    """Aggregated payload powering the supply intelligence dashboard."""
+
     shortages: list[ShortageRow]
     transfers: list[TransferProposalRow]
     expiry: list[ExpiryRow]
@@ -146,6 +172,8 @@ class DashboardResponse(BaseModel):
 
 
 class InventoryRow(BaseModel):
+    """Aggregated on-hand and in-transit stock per facility and medicine."""
+
     facility: str
     medicine: str
     on_hand: int
@@ -155,21 +183,29 @@ class InventoryRow(BaseModel):
 
 
 class ExplanationResponse(BaseModel):
+    """Plain-English shortage explanation and whether it came from Gemini or rules."""
+
     text: str
     source: Literal["gemini", "rules"]
 
 
 class DecisionResponse(BaseModel):
+    """Confirmation returned after approving, receiving, or rejecting a transfer."""
+
     id: int
     status: Literal["in_transit", "received", "rejected"]
     arrival_date: date | None = None
 
 
 class PurchaseOrderResponse(BaseModel):
+    """Confirmation returned after recording a supplier purchase order."""
+
     id: int
     status: Literal["ordered"]
     expected_arrival: date
 
 
 class StatusResponse(BaseModel):
+    """Generic status confirmation payload."""
+
     status: str

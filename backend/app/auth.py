@@ -25,6 +25,8 @@ _EPHEMERAL_SECRET = secrets.token_bytes(32)
 
 @dataclass(frozen=True)
 class User:
+    """Authenticated user identity and RBAC role."""
+
     username: str
     name: str
     role: str  # "viewer", "approver", or "admin"
@@ -38,6 +40,7 @@ def _secret_key() -> bytes:
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
+    """Hash a plaintext password with PBKDF2-HMAC-SHA256 and a random or given hex salt."""
     salt_hex = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode(), bytes.fromhex(salt_hex), PBKDF2_ITERATIONS
@@ -46,6 +49,7 @@ def hash_password(password: str, salt: str | None = None) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """Verify a plaintext password against a stored 'salt$digest' PBKDF2 string."""
     try:
         salt_hex, expected_hex = stored.split("$", 1)
     except ValueError:
@@ -78,6 +82,7 @@ def _load_accounts() -> dict[str, tuple[str, str, str]]:
 
 
 def authenticate(username: str, password: str) -> User | None:
+    """Validate username and password in constant time and return a User on success."""
     accounts = _load_accounts()
     record = accounts.get(username.strip().lower())
     if not record:
@@ -96,6 +101,7 @@ def _sign(payload_b64: str) -> str:
 
 
 def create_session_token(user: User) -> str:
+    """Serialize and HMAC-sign an expiring session token for the given user."""
     payload = {
         "u": user.username,
         "n": user.name,
@@ -108,6 +114,7 @@ def create_session_token(user: User) -> str:
 
 
 def parse_session_token(token: str) -> User | None:
+    """Verify signature and expiration of a session token and return its User if valid."""
     try:
         payload_b64, signature = token.split(".", 1)
     except ValueError:
@@ -126,6 +133,7 @@ def parse_session_token(token: str) -> User | None:
 
 
 def set_session_cookie(response: Response, request: Request, user: User) -> None:
+    """Attach an HttpOnly SameSite=Lax session cookie to the outgoing response."""
     secure = os.getenv("COOKIE_SECURE") == "true" or is_https(request)
     response.set_cookie(
         key=COOKIE_NAME,
@@ -139,10 +147,12 @@ def set_session_cookie(response: Response, request: Request, user: User) -> None
 
 
 def clear_session_cookie(response: Response) -> None:
+    """Expire the session cookie on logout."""
     response.delete_cookie(key=COOKIE_NAME, path="/")
 
 
 def current_user_optional(request: Request) -> User | None:
+    """Return the signed-in User from the request cookie, or None if unauthenticated."""
     token = request.cookies.get(COOKIE_NAME)
     if not token:
         return None
@@ -150,18 +160,21 @@ def current_user_optional(request: Request) -> User | None:
 
 
 def require_user(user: User | None = Depends(current_user_optional)) -> User:
+    """FastAPI dependency requiring any authenticated session."""
     if user is None:
         raise HTTPException(401, "Sign in required.")
     return user
 
 
 def require_approver(user: User = Depends(require_user)) -> User:
+    """FastAPI dependency requiring 'approver' or 'admin' role."""
     if user.role not in ("approver", "admin"):
         raise HTTPException(403, "Pharmacist approver permission required.")
     return user
 
 
 def require_admin(user: User = Depends(require_user)) -> User:
+    """FastAPI dependency requiring 'admin' role."""
     if user.role != "admin":
         raise HTTPException(403, "Administrator permission required.")
     return user

@@ -9,6 +9,8 @@ from .database import Base
 
 
 class Facility(Base):
+    """Healthcare facility with 2D map coordinates used for transfer distance."""
+
     __tablename__ = "facilities"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
@@ -18,6 +20,8 @@ class Facility(Base):
 
 
 class Medicine(Base):
+    """Tracked essential medicine and its supplier replenishment lead time."""
+
     __tablename__ = "medicines"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]

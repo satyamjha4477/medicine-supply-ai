@@ -22,12 +22,13 @@ PROMPT = (
     "and do not change any number. Do not give medical advice.\n\n"
 )
 
-# Cache keyed ONLY by (model, facts) — never stores API keys in memory.
+# Cache keyed ONLY by (model, facts) -- never stores API keys in memory.
 _explanation_cache: OrderedDict[tuple[str, str], str] = OrderedDict()
 _http_client: httpx.AsyncClient | None = None
 
 
 def get_model_name() -> str:
+    """Validate and return the configured Gemini model identifier."""
     candidate = os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip()
     if MODEL_PATTERN.match(candidate):
         return candidate
@@ -36,10 +37,12 @@ def get_model_name() -> str:
 
 
 def clear_cache() -> None:
+    """Clear all cached Gemini explanations."""
     _explanation_cache.clear()
 
 
 def set_http_client(client: httpx.AsyncClient | None) -> None:
+    """Register or clear the shared async HTTP client used for Gemini requests."""
     global _http_client
     _http_client = client
 
@@ -113,6 +116,7 @@ async def ask_gemini(facts: str, key: str, client: httpx.AsyncClient | None = No
 
 
 async def explain(facts: str) -> dict:
+    """Return a Gemini-reworded explanation when configured, falling back to rules."""
     key = os.getenv("GEMINI_API_KEY")
     if key:
         try:

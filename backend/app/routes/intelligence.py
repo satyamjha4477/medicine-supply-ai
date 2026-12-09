@@ -41,6 +41,7 @@ reset_limit = RateLimit(20)
 
 
 def demo_mode() -> bool:
+    """Return True when DEMO_MODE is enabled in the environment."""
     return os.getenv("DEMO_MODE") == "true"
 
 
@@ -55,6 +56,7 @@ def _sanitize_proposal(proposal: dict) -> dict:
 
 
 def decision_history(db: Session) -> list[dict]:
+    """Return the 50 most recent transfer decisions with facility and medicine names."""
     facilities = dict(db.execute(select(Facility.id, Facility.name)).all())
     medicines = dict(db.execute(select(Medicine.id, Medicine.name)).all())
     rows = db.scalars(select(Transfer).order_by(Transfer.id.desc()).limit(50))
@@ -77,6 +79,7 @@ def decision_history(db: Session) -> list[dict]:
 
 
 def open_purchase_orders(db: Session) -> list[dict]:
+    """Return up to 50 open supplier purchase orders awaiting delivery."""
     facilities = dict(db.execute(select(Facility.id, Facility.name)).all())
     medicines = dict(db.execute(select(Medicine.id, Medicine.name)).all())
     rows = db.scalars(
@@ -106,6 +109,7 @@ def open_purchase_orders(db: Session) -> list[dict]:
     dependencies=[Depends(dashboard_limit)],
 )
 def dashboard(db: Session = Depends(get_db)) -> dict:
+    """Return shortages, transfer proposals, expiry risks, procurement plan, and history."""
     today = date.today()
     positions = load_positions(db, today=today)
     pending = pending_order_totals(db)
@@ -129,6 +133,7 @@ def dashboard(db: Session = Depends(get_db)) -> dict:
 async def explain_shortage(
     facility_id: int, medicine_id: int, db: Session = Depends(get_db)
 ) -> dict:
+    """Explain one predicted shortage using deterministic facts or Gemini rewording."""
     today = date.today()
     positions = load_positions(db, medicine_id=medicine_id, today=today)
     key = (facility_id, medicine_id)
@@ -167,6 +172,7 @@ def approve(
     user: User = Depends(require_approver),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Approve a proposed inter-facility transfer and move stock into transit."""
     return _record(db, decision, "approved", user)
 
 
@@ -180,6 +186,7 @@ def reject(
     user: User = Depends(require_approver),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Reject a proposed transfer with a mandatory reason and start a cooldown window."""
     return _record(db, decision, "rejected", user)
 
 
@@ -193,6 +200,7 @@ def receive_transfer(
     _user: User = Depends(require_approver),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Mark an in-transit transfer as received so its batches become available on hand."""
     try:
         return mark_transfer_received(db, transfer_id)
     except StaleProposal as error:
@@ -209,6 +217,7 @@ def create_purchase_order(
     user: User = Depends(require_approver),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Record a supplier purchase order matching a current procurement recommendation."""
     try:
         return place_purchase_order(
             db, body.facility_id, body.medicine_id, body.quantity, user.name
@@ -228,6 +237,7 @@ def reset_demo(
     user: User | None = Depends(current_user_optional),
     x_demo_reset_token: str | None = Header(default=None),
 ) -> dict:
+    """Reset simulated demo data when DEMO_MODE is enabled and caller is authorized."""
     if not demo_mode():
         raise HTTPException(403, "Reset is only available in demo mode")
 

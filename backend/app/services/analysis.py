@@ -27,6 +27,7 @@ class Position:
 
     @property
     def key(self) -> tuple[int, int]:
+        """Composite (facility_id, medicine_id) lookup key."""
         return (self.facility.id, self.medicine.id)
 
     @property
@@ -41,6 +42,7 @@ class Position:
 
     @property
     def status(self) -> str:
+        """Risk severity ('ok', 'warning', or 'critical') derived from days of cover."""
         cover = self.result.cover
         if cover is None or cover >= TARGET_COVER_DAYS:
             return "ok"
@@ -120,10 +122,12 @@ def load_positions(
 
 
 def distance_km(a: Facility, b: Facility) -> float:
+    """Euclidean distance in kilometers between two facilities."""
     return math.hypot(a.x_km - b.x_km, a.y_km - b.y_km)
 
 
 def shortage_rows(positions: Positions) -> list[dict]:
+    """Build API rows for all non-'ok' positions sorted by fewest days of cover."""
     rows = [
         {
             "facility_id": p.facility.id,
