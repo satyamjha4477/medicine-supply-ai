@@ -1,4 +1,5 @@
 """Turns database rows into one Position per facility and medicine."""
+
 import math
 from collections import defaultdict
 from dataclasses import dataclass
@@ -166,4 +167,4 @@ def expiry_rows(positions: Positions) -> list[dict]:
         for quantity, days_left, wasted in p.result.waste
         if wasted > 0 or days_left <= EXPIRY_ALERT_DAYS
     ]
-    return sorted(rows, key=lambda row:(-row["likely_wasted"], row["expires_in_days"]))
+    return sorted(rows, key=lambda row: (-row["likely_wasted"], row["expires_in_days"]))

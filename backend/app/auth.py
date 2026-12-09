@@ -1,4 +1,5 @@
 """Signed HttpOnly cookie authentication and role-based access control."""
+
 import base64
 import hashlib
 import hmac
@@ -69,8 +70,7 @@ def _load_accounts() -> dict[str, tuple[str, str, str]]:
     if raw:
         parsed = json.loads(raw)
         return {
-            u: (info["name"], info["role"], info["password_hash"])
-            for u, info in parsed.items()
+            u: (info["name"], info["role"], info["password_hash"]) for u, info in parsed.items()
         }
     if os.getenv("DEMO_MODE") == "true":
         return _DEMO_ACCOUNTS

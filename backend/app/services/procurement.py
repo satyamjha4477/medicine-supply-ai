@@ -1,4 +1,5 @@
 """How much to order from the supplier, accounting for volatility and open orders."""
+
 import math
 
 from sqlalchemy import func, select
@@ -52,15 +53,17 @@ def purchase_plan(
         quantity = math.ceil(target - effective_usable)
         if quantity <= 0:
             continue
-        rows.append({
-            "facility_id": p.facility.id,
-            "medicine_id": p.medicine.id,
-            "facility": p.facility.name,
-            "medicine": p.medicine.name,
-            "order_quantity": quantity,
-            "lead_time_days": lead,
-            "safety_stock_days": round(safety_days, 1),
-            "days_left": round(cover, 1),
-            "urgency": "urgent" if cover < lead else "normal",
-        })
+        rows.append(
+            {
+                "facility_id": p.facility.id,
+                "medicine_id": p.medicine.id,
+                "facility": p.facility.name,
+                "medicine": p.medicine.name,
+                "order_quantity": quantity,
+                "lead_time_days": lead,
+                "safety_stock_days": round(safety_days, 1),
+                "days_left": round(cover, 1),
+                "urgency": "urgent" if cover < lead else "normal",
+            }
+        )
     return sorted(rows, key=lambda row: row["days_left"])

@@ -1,4 +1,5 @@
 """End-to-end API, RBAC, security, in-transit, PO, and concurrency tests."""
+
 import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -35,9 +36,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
 
     def sign_in(self, username: str = "asha", password: str = "pharmacist123"):
-        res = self.client.post(
-            "/api/auth/login", json={"username": username, "password": password}
-        )
+        res = self.client.post("/api/auth/login", json={"username": username, "password": password})
         self.assertEqual(res.status_code, 200)
         return res.json()
 
@@ -63,9 +62,7 @@ class ApiTests(unittest.TestCase):
         # HSTS header emitted when behind a trusted HTTPS proxy.
         os.environ["TRUST_PROXY"] = "true"
         try:
-            https_res = self.client.get(
-                "/api/health", headers={"X-Forwarded-Proto": "https"}
-            )
+            https_res = self.client.get("/api/health", headers={"X-Forwarded-Proto": "https"})
             self.assertIn("max-age=31536000", https_res.headers["strict-transport-security"])
         finally:
             os.environ.pop("TRUST_PROXY", None)
@@ -237,9 +234,7 @@ class ApiTests(unittest.TestCase):
         body = self.decision()
 
         def submit():
-            return self.client.post(
-                "/api/transfers/approve", json=body, headers=CSRF
-            ).status_code
+            return self.client.post("/api/transfers/approve", json=body, headers=CSRF).status_code
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             codes = sorted(pool.map(lambda _: submit(), range(2)))

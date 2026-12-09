@@ -1,4 +1,5 @@
 """Point every test at an isolated temporary database and clean it up on exit."""
+
 import atexit
 import os
 import shutil

@@ -1,4 +1,5 @@
 """Unit tests for pure decision logic, security helpers, and async Gemini integration."""
+
 import os
 import unittest
 from types import SimpleNamespace
@@ -92,16 +93,12 @@ class ForecastTests(unittest.TestCase):
     def test_fefo_in_transit_arrival_and_preemption(self):
         # On-hand 5 units (120d) at 1/day, plus 5 units arriving day 1 that expire day 6.
         # Day 0-1 uses 1 unit of 120d lot; day 1-6 uses all 5 arriving units; day 6-10 uses rest.
-        sim = simulate(
-            [BatchSlot(1, 5, 120, arrives_in=0), BatchSlot(2, 5, 6, arrives_in=1)], 1.0
-        )
+        sim = simulate([BatchSlot(1, 5, 120, arrives_in=0), BatchSlot(2, 5, 6, arrives_in=1)], 1.0)
         self.assertAlmostEqual(sim.cover, 10.0)
         self.assertEqual(sim.total_waste, 0)
 
     def test_fefo_records_first_stockout_when_delivery_arrives_late(self):
-        sim = simulate(
-            [BatchSlot(1, 2, 30, arrives_in=0), BatchSlot(2, 10, 30, arrives_in=5)], 1.0
-        )
+        sim = simulate([BatchSlot(1, 2, 30, arrives_in=0), BatchSlot(2, 10, 30, arrives_in=5)], 1.0)
         self.assertAlmostEqual(sim.cover, 2.0)
         self.assertAlmostEqual(sim.usable, 12.0)
 
@@ -109,11 +106,25 @@ class ForecastTests(unittest.TestCase):
 class AnalysisAndProcurementTests(unittest.TestCase):
     def test_shortage_expiry_and_distance(self):
         p_expired = _position(
-            1, "Clinic 1", 0, 0, 1, "Med A", 7, 2.0,
+            1,
+            "Clinic 1",
+            0,
+            0,
+            1,
+            "Med A",
+            7,
+            2.0,
             [BatchSlot(1, 5, 0), BatchSlot(2, 6, 15)],
         )
         p_waste = _position(
-            2, "Clinic 2", 3, 4, 1, "Med A", 7, 1.0,
+            2,
+            "Clinic 2",
+            3,
+            4,
+            1,
+            "Med A",
+            7,
+            1.0,
             [BatchSlot(3, 50, 10), BatchSlot(4, 30, 120)],
         )
         self.assertAlmostEqual(distance_km(p_expired.facility, p_waste.facility), 5.0)
@@ -154,30 +165,27 @@ class RedistributionTests(unittest.TestCase):
 
     def test_stock_expiring_in_transit_or_not_on_hand_is_skipped(self):
         self.assertEqual(pick_batches([BatchSlot(1, 50, 1)], [], 2.0, 40, 1), [])
-        self.assertEqual(
-            pick_batches([BatchSlot(2, 50, 20, arrives_in=2)], [], 2.0, 40, 1), []
-        )
+        self.assertEqual(pick_batches([BatchSlot(2, 50, 20, arrives_in=2)], [], 2.0, 40, 1), [])
 
     def test_propose_transfers_respects_reserves_distance_waste_priority_and_rejections(self):
         receiver = _position(1, "Short", 0, 0, 1, "Med", 5, 2.0, [BatchSlot(1, 4, 120)])
         donor_waste = _position(
-            2, "WasteDonor", 20, 0, 1, "Med", 5, 1.0,
+            2,
+            "WasteDonor",
+            20,
+            0,
+            1,
+            "Med",
+            5,
+            1.0,
             [BatchSlot(2, 20, 10), BatchSlot(3, 40, 200)],
         )
-        donor_near = _position(
-            3, "NearDonor", 5, 0, 1, "Med", 5, 1.0, [BatchSlot(4, 50, 200)]
-        )
-        donor_far = _position(
-            4, "FarDonor", 100, 0, 1, "Med", 5, 1.0, [BatchSlot(5, 100, 200)]
-        )
-        donor_tight = _position(
-            5, "TightDonor", 2, 0, 1, "Med", 5, 2.0, [BatchSlot(6, 40, 200)]
-        )
+        donor_near = _position(3, "NearDonor", 5, 0, 1, "Med", 5, 1.0, [BatchSlot(4, 50, 200)])
+        donor_far = _position(4, "FarDonor", 100, 0, 1, "Med", 5, 1.0, [BatchSlot(5, 100, 200)])
+        donor_tight = _position(5, "TightDonor", 2, 0, 1, "Med", 5, 2.0, [BatchSlot(6, 40, 200)])
         self.assertEqual(surplus(donor_tight), 0)
 
-        positions = {
-            p.key: p for p in (receiver, donor_waste, donor_near, donor_far, donor_tight)
-        }
+        positions = {p.key: p for p in (receiver, donor_waste, donor_near, donor_far, donor_tight)}
         proposals = propose_transfers(positions, rejected=set())
         # WasteDonor goes before NearDonor despite being farther; FarDonor & TightDonor excluded.
         self.assertEqual(proposals[0]["from"], "WasteDonor")
@@ -223,7 +231,14 @@ class ExplainTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(explain_module.get_model_name(), explain_module.DEFAULT_MODEL)
 
         pos = _position(
-            1, "Facility A", 0, 0, 1, "Med X", 7, 2.0,
+            1,
+            "Facility A",
+            0,
+            0,
+            1,
+            "Med X",
+            7,
+            2.0,
             [BatchSlot(1, 4, 100), BatchSlot(2, 6, 100, arrives_in=1)],
             trend=40,
         )
@@ -271,6 +286,8 @@ class ExplainTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res, {"text": "facts-offline", "source": "rules"})
         finally:
             explain_module.set_http_client(None)
+
+
 class SecurityHelperTests(unittest.TestCase):
     def test_is_https_and_client_ip_respect_trust_proxy(self):
         https_req = SimpleNamespace(url=SimpleNamespace(scheme="https"), headers={})
@@ -298,6 +315,7 @@ class SecurityHelperTests(unittest.TestCase):
             limiter(req_b)
         with patch("app.security.time.monotonic", return_value=230.0):
             limiter(req_c)  # Bucket cap reached; prunes stale buckets.
+
 
 if __name__ == "__main__":
     unittest.main()

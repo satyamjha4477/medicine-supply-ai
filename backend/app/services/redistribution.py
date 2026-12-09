@@ -1,4 +1,5 @@
 """Matches facilities that are short with facilities that can spare on-hand stock."""
+
 import math
 
 from ..config import (
@@ -79,9 +80,7 @@ def pick_batches(
     return picked
 
 
-def _remove(
-    batches: list[BatchSlot], picked: list[tuple[int | None, int, int]]
-) -> list[BatchSlot]:
+def _remove(batches: list[BatchSlot], picked: list[tuple[int | None, int, int]]) -> list[BatchSlot]:
     remaining = list(batches)
     for batch_id, amount, days_left in picked:
         for idx, b in enumerate(remaining):
@@ -137,9 +136,7 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
                 continue  # too far, or no faster than ordering from the supplier
 
             wanted = min(need, available[donor.key])
-            picked = pick_batches(
-                donor_stock[donor.key], received, receiver.rate, wanted, transit
-            )
+            picked = pick_batches(donor_stock[donor.key], received, receiver.rate, wanted, transit)
             quantity = sum(amount for _, amount, _ in picked)
             if not quantity:
                 continue
@@ -161,20 +158,22 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
             available[donor.key] -= quantity
             after_sim = simulate(received, receiver.rate, pre_sorted=True)
 
-            proposals.append({
-                "medicine_id": medicine.id,
-                "from_id": donor.facility.id,
-                "to_id": receiver.facility.id,
-                "medicine": medicine.name,
-                "from": donor.facility.name,
-                "to": receiver.facility.name,
-                "quantity": quantity,
-                "distance_km": round(distance, 1),
-                "transit_days": transit,
-                "receiver_days_before": round(receiver.result.cover, 1),
-                "receiver_days_after": round(after_sim.cover, 1),
-                "waste_avoided": max(0, waste_before - waste_after),
-                "arrives_after_stockout": transit > receiver.result.cover,
-                "batches": picked,
-            })
+            proposals.append(
+                {
+                    "medicine_id": medicine.id,
+                    "from_id": donor.facility.id,
+                    "to_id": receiver.facility.id,
+                    "medicine": medicine.name,
+                    "from": donor.facility.name,
+                    "to": receiver.facility.name,
+                    "quantity": quantity,
+                    "distance_km": round(distance, 1),
+                    "transit_days": transit,
+                    "receiver_days_before": round(receiver.result.cover, 1),
+                    "receiver_days_after": round(after_sim.cover, 1),
+                    "waste_avoided": max(0, waste_before - waste_after),
+                    "arrives_after_stockout": transit > receiver.result.cover,
+                    "batches": picked,
+                }
+            )
     return proposals

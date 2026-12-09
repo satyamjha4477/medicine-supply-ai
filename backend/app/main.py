@@ -1,5 +1,7 @@
 """Creates the app: middleware, API routes, async HTTP pool, and built React frontend."""
+
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,7 +21,8 @@ from .services.seed import seed_database
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Initialize database tables, demo seed data, and the shared async HTTP client."""
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         empty = db.scalars(select(Facility)).first() is None
@@ -50,7 +53,8 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/api/health", response_model=HealthResponse)
-def health() -> dict:
+def health() -> dict[str, str]:
+    """Return service liveness status."""
     return {"status": "ok"}
 
 

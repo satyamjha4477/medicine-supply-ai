@@ -1,4 +1,5 @@
 """Current proposals, transfer decisions, in-transit tracking, and supplier orders."""
+
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -26,9 +27,8 @@ def current_proposals(
 ) -> list[dict]:
     today = today or date.today()
     cutoff = today - timedelta(days=REJECTION_COOLDOWN_DAYS)
-    query = (
-        select(Transfer.medicine_id, Transfer.from_id, Transfer.to_id)
-        .where(Transfer.status == "rejected", Transfer.decided_on >= cutoff)
+    query = select(Transfer.medicine_id, Transfer.from_id, Transfer.to_id).where(
+        Transfer.status == "rejected", Transfer.decided_on >= cutoff
     )
     if medicine_id is not None:
         query = query.where(Transfer.medicine_id == medicine_id)

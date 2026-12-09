@@ -2,6 +2,7 @@
 
 Pure functions with no database access, so they are easy to test.
 """
+
 import math
 from dataclasses import dataclass
 
@@ -30,7 +31,7 @@ class BatchSlot:
 @dataclass(frozen=True)
 class Simulation:
     cover: float | None  # days until first stockout; None if there is no demand
-    usable: float        # total units used before expiry (on-hand + arriving)
+    usable: float  # total units used before expiry (on-hand + arriving)
     waste: list[tuple[int, int, int]]  # (quantity, days_left, units_wasted)
 
     @property
@@ -40,7 +41,7 @@ class Simulation:
 
 def daily_demand(history: list[int]) -> float:
     """Damped Holt-linear forecast over recent demand. History is oldest first."""
-    recent = history[-2 * FORECAST_WINDOW_DAYS:]
+    recent = history[-2 * FORECAST_WINDOW_DAYS :]
     if not recent:
         return 0.0
     if len(recent) < 4:
@@ -55,8 +56,7 @@ def daily_demand(history: list[int]) -> float:
         prev_level = level
         level = FORECAST_ALPHA * value + (1 - FORECAST_ALPHA) * (level + FORECAST_DAMPING * trend)
         trend = (
-            FORECAST_BETA * (level - prev_level)
-            + (1 - FORECAST_BETA) * FORECAST_DAMPING * trend
+            FORECAST_BETA * (level - prev_level) + (1 - FORECAST_BETA) * FORECAST_DAMPING * trend
         )
 
     return max(0.0, level + FORECAST_DAMPING * trend)
@@ -86,7 +86,7 @@ def safety_stock_days(rate: float, std_dev: float, lead_time_days: int) -> float
 def trend_percent(history: list[int]) -> int:
     """Recent window average compared with the previous window average."""
     recent = history[-FORECAST_WINDOW_DAYS:]
-    previous = history[-2 * FORECAST_WINDOW_DAYS:-FORECAST_WINDOW_DAYS]
+    previous = history[-2 * FORECAST_WINDOW_DAYS : -FORECAST_WINDOW_DAYS]
     if not recent or not previous or sum(previous) == 0:
         return 0
     recent_avg = sum(recent) / len(recent)
@@ -94,9 +94,7 @@ def trend_percent(history: list[int]) -> int:
     return round((recent_avg / previous_avg - 1) * 100)
 
 
-def simulate(
-    batches: list[BatchSlot], rate: float, *, pre_sorted: bool = False
-) -> Simulation:
+def simulate(batches: list[BatchSlot], rate: float, *, pre_sorted: bool = False) -> Simulation:
     """Event-driven FEFO simulation supporting both on-hand and in-transit batches."""
     ordered = batches if pre_sorted else sorted(batches, key=lambda b: (b.days_left, b.arrives_in))
     if rate <= 0:

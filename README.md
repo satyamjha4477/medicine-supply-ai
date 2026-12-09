@@ -1,3 +1,5 @@
+**Live Demo:** https://medicine-supply-ai.onrender.com
+
 # Medicine Supply Intelligence
 
 Predicts medicine shortages, flags stock at risk of expiring, proposes constrained

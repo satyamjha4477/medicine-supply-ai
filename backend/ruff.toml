@@ -2,7 +2,10 @@ line-length = 100
 target-version = "py312"
 
 [lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "W", "F", "I", "B", "UP", "C90", "SIM", "ARG", "RET"]
+
+[lint.mccabe]
+max-complexity = 10
 
 [lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends"]

@@ -1,4 +1,5 @@
 """Table definitions. One class = one table."""
+
 from datetime import date
 
 from sqlalchemy import ForeignKey, Index
@@ -28,9 +29,7 @@ class Batch(Base):
     """Stock is stored per batch because each batch has its own expiry and arrival date."""
 
     __tablename__ = "batches"
-    __table_args__ = (
-        Index("ix_batches_med_fac_qty", "medicine_id", "facility_id", "quantity"),
-    )
+    __table_args__ = (Index("ix_batches_med_fac_qty", "medicine_id", "facility_id", "quantity"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     facility_id: Mapped[int] = mapped_column(ForeignKey("facilities.id"))
     medicine_id: Mapped[int] = mapped_column(ForeignKey("medicines.id"))
@@ -79,9 +78,7 @@ class PurchaseOrder(Base):
     """Approved supplier orders, preventing duplicate procurement alerts."""
 
     __tablename__ = "purchase_orders"
-    __table_args__ = (
-        Index("ix_po_status_fac_med", "status", "facility_id", "medicine_id"),
-    )
+    __table_args__ = (Index("ix_po_status_fac_med", "status", "facility_id", "medicine_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     facility_id: Mapped[int] = mapped_column(ForeignKey("facilities.id"))
     medicine_id: Mapped[int] = mapped_column(ForeignKey("medicines.id"))

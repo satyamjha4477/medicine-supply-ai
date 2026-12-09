@@ -1,4 +1,5 @@
 """HTTP endpoints for forecasting, redistribution, procurement, and audit history."""
+
 import hmac
 import os
 from datetime import date
@@ -135,11 +136,7 @@ async def explain_shortage(
     if not position or position.status == "ok":
         raise HTTPException(404, "No predicted shortage for this item")
 
-    others = [
-        p.facility.name
-        for k, p in positions.items()
-        if k != key and p.status != "ok"
-    ]
+    others = [p.facility.name for k, p in positions.items() if k != key and p.status != "ok"]
     transfers = [
         t
         for t in current_proposals(db, positions, medicine_id=medicine_id, today=today)

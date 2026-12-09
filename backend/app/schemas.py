@@ -1,4 +1,5 @@
 """Request and response schemas accepted and returned by the API."""
+
 from datetime import date
 from typing import Literal
 

@@ -1,4 +1,5 @@
 """Explains one shortage. Numbers come from our code; Gemini only rewords them."""
+
 import logging
 import os
 import re

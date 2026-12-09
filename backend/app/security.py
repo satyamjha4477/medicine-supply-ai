@@ -1,10 +1,12 @@
 """Security headers, CSRF protection, and thread-safe per-IP rate limiting."""
+
 import os
 import threading
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Response
 
 HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -19,6 +21,7 @@ HSTS = "max-age=31536000; includeSubDomains"
 
 
 def is_https(request: Request) -> bool:
+    """Return True when the incoming request arrived over HTTPS or a trusted HTTPS proxy."""
     if request.url.scheme == "https":
         return True
     if os.getenv("TRUST_PROXY") == "true":
@@ -27,6 +30,7 @@ def is_https(request: Request) -> bool:
 
 
 def client_ip(request: Request) -> str:
+    """Resolve the client IP address, honoring X-Forwarded-For only when TRUST_PROXY is enabled."""
     if os.getenv("TRUST_PROXY") == "true":
         forwarded = request.headers.get("x-forwarded-for", "")
         if forwarded:
@@ -34,7 +38,11 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-async def security_headers(request: Request, call_next):
+async def security_headers(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Attach security, CSP, HSTS, and cache-control headers to every HTTP response."""
     response = await call_next(request)
     response.headers.update(HEADERS)
     if is_https(request):
@@ -57,7 +65,7 @@ def require_csrf(request: Request) -> None:
 class RateLimit:
     """Thread-safe per-IP sliding-window rate limiter (calls per minute)."""
 
-    def __init__(self, limit: int, window_seconds: int = 60, max_buckets: int = 4096):
+    def __init__(self, limit: int, window_seconds: int = 60, max_buckets: int = 4096) -> None:
         self.limit = limit
         self.window = window_seconds
         self.max_buckets = max_buckets
@@ -65,6 +73,7 @@ class RateLimit:
         self._buckets: dict[str, deque[float]] = {}
 
     def clear(self) -> None:
+        """Reset all tracked IP rate-limit buckets."""
         with self._lock:
             self._buckets.clear()
 

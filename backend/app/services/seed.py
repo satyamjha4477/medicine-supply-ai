@@ -1,4 +1,5 @@
 """Creates the simulated data. A function, so a reset endpoint can reuse it later."""
+
 import random
 from datetime import date, timedelta
 
@@ -19,11 +20,21 @@ FACILITIES = [
 
 # (name, supplier lead time in days)
 MEDICINES = [
-    ("Medicine X", 7), ("Medicine Y", 5), ("Medicine Z", 6),
-    ("Paracetamol 500mg", 4), ("Amoxicillin 250mg", 7), ("Metformin 500mg", 6),
-    ("Amlodipine 5mg", 6), ("ORS Sachet", 3), ("Insulin Vial", 10),
-    ("Azithromycin 500mg", 7), ("Cetirizine 10mg", 4), ("Omeprazole 20mg", 5),
-    ("Salbutamol Inhaler", 8), ("Ibuprofen 400mg", 4), ("Atorvastatin 10mg", 6),
+    ("Medicine X", 7),
+    ("Medicine Y", 5),
+    ("Medicine Z", 6),
+    ("Paracetamol 500mg", 4),
+    ("Amoxicillin 250mg", 7),
+    ("Metformin 500mg", 6),
+    ("Amlodipine 5mg", 6),
+    ("ORS Sachet", 3),
+    ("Insulin Vial", 10),
+    ("Azithromycin 500mg", 7),
+    ("Cetirizine 10mg", 4),
+    ("Omeprazole 20mg", 5),
+    ("Salbutamol Inhaler", 8),
+    ("Ibuprofen 400mg", 4),
+    ("Atorvastatin 10mg", 6),
 ]
 
 # Hand-written demo scenario.
@@ -76,8 +87,7 @@ def seed_database() -> None:
                     else:
                         rate = rng.randint(2, 12)
                         usage = [
-                            max(0, round(rng.gauss(rate, rate * 0.25)))
-                            for _ in range(HISTORY_DAYS)
+                            max(0, round(rng.gauss(rate, rate * 0.25))) for _ in range(HISTORY_DAYS)
                         ]
                         stock = rate * rng.randint(3, 60)  # 3 to 60 days of cover
                         first = stock // 3

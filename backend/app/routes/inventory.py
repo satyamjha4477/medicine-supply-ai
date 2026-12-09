@@ -1,5 +1,7 @@
 """Read-only network inventory endpoint."""
+
 from datetime import date
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import case, func, or_, select
@@ -19,8 +21,8 @@ inventory_limit = RateLimit(120)
     response_model=list[InventoryRow],
     dependencies=[Depends(inventory_limit)],
 )
-def get_inventory(db: Session = Depends(get_db)):
-    """Active on-hand stock, in-transit stock, total stock, and earliest expiry."""
+def get_inventory(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    """Return active on-hand stock, in-transit stock, total stock, and earliest expiry."""
     today = date.today()
     is_on_hand = or_(Batch.available_on.is_(None), Batch.available_on <= today)
     query = (
