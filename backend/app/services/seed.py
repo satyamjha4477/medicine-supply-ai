@@ -4,6 +4,7 @@ import random
 from datetime import date, timedelta
 
 from sqlalchemy import insert
+from sqlalchemy.orm import Session
 
 from ..database import Base, SessionLocal, db_write_lock, engine
 from ..models import Batch, Consumption, Facility, Medicine, PurchaseOrder, Transfer
@@ -57,6 +58,70 @@ SCENARIO = {
 SPIKE = ("Facility D", "ORS Sachet")
 
 
+def _clear_existing_data(db: Session) -> None:
+    """Remove existing rows in foreign-key dependency order."""
+    for table in (PurchaseOrder, Transfer, Consumption, Batch, Medicine, Facility):
+        db.query(table).delete()
+
+
+def _plan_facility_medicine(
+    facility_name: str, medicine_name: str, rng: random.Random
+) -> tuple[list[int], list[tuple[int, int]]]:
+    """Build 180-day usage history and initial stock batches for one facility-medicine pair."""
+    scenario = SCENARIO.get((facility_name, medicine_name))
+    if scenario:
+        pattern, batches = scenario
+        usage = [pattern[i % len(pattern)] for i in range(HISTORY_DAYS)]
+        return usage, batches
+
+    if (facility_name, medicine_name) == SPIKE:
+        usage = [4] * (HISTORY_DAYS - 28) + [8] * 28
+        return usage, [(32, 200)]
+
+    rate = rng.randint(2, 12)
+    usage = [max(0, round(rng.gauss(rate, rate * 0.25))) for _ in range(HISTORY_DAYS)]
+    stock = rate * rng.randint(3, 60)  # 3 to 60 days of cover
+    first = stock // 3
+    batches = [
+        (first, rng.randint(15, 90)),
+        (stock - first, rng.randint(120, 365)),
+    ]
+    return usage, batches
+
+
+def _insert_pair_records(
+    db: Session,
+    facility_id: int,
+    medicine_id: int,
+    today: date,
+    usage: list[int],
+    batches: list[tuple[int, int]],
+) -> None:
+    """Insert historical daily consumption and starting inventory batches for one pair."""
+    db.execute(
+        insert(Consumption),
+        [
+            {
+                "facility_id": facility_id,
+                "medicine_id": medicine_id,
+                "day": today - timedelta(days=HISTORY_DAYS - idx),
+                "quantity": quantity,
+            }
+            for idx, quantity in enumerate(usage)
+        ],
+    )
+    for quantity, days_left in batches:
+        db.add(
+            Batch(
+                facility_id=facility_id,
+                medicine_id=medicine_id,
+                quantity=quantity,
+                expiry_date=today + timedelta(days=days_left),
+                available_on=None,
+            )
+        )
+
+
 def seed_database() -> None:
     """Delete everything and rebuild it with dates relative to today."""
     rng = random.Random(42)  # fixed seed: the same random numbers every run
@@ -67,55 +132,16 @@ def seed_database() -> None:
 
         # One transaction: if anything fails, the old data stays as it was.
         with SessionLocal.begin() as db:
-            for table in (PurchaseOrder, Transfer, Consumption, Batch, Medicine, Facility):
-                db.query(table).delete()
+            _clear_existing_data(db)
 
-            facilities = [Facility(name=n, x_km=x, y_km=y) for n, x, y in FACILITIES]
-            medicines = [Medicine(name=n, lead_time_days=d) for n, d in MEDICINES]
+            facilities = [
+                Facility(name=name, x_km=x_km, y_km=y_km) for name, x_km, y_km in FACILITIES
+            ]
+            medicines = [Medicine(name=name, lead_time_days=days) for name, days in MEDICINES]
             db.add_all(facilities + medicines)
             db.flush()
 
             for facility in facilities:
                 for medicine in medicines:
-                    scenario = SCENARIO.get((facility.name, medicine.name))
-                    if scenario:
-                        pattern, batches = scenario
-                        usage = [pattern[i % len(pattern)] for i in range(HISTORY_DAYS)]
-                    elif (facility.name, medicine.name) == SPIKE:
-                        usage = [4] * (HISTORY_DAYS - 28) + [8] * 28
-                        batches = [(32, 200)]
-                    else:
-                        rate = rng.randint(2, 12)
-                        usage = [
-                            max(0, round(rng.gauss(rate, rate * 0.25))) for _ in range(HISTORY_DAYS)
-                        ]
-                        stock = rate * rng.randint(3, 60)  # 3 to 60 days of cover
-                        first = stock // 3
-                        batches = [
-                            (first, rng.randint(15, 90)),
-                            (stock - first, rng.randint(120, 365)),
-                        ]
-
-                    db.execute(
-                        insert(Consumption),
-                        [
-                            {
-                                "facility_id": facility.id,
-                                "medicine_id": medicine.id,
-                                "day": today - timedelta(days=HISTORY_DAYS - i),
-                                "quantity": quantity,
-                            }
-                            for i, quantity in enumerate(usage)
-                        ],
-                    )
-
-                    for quantity, days_left in batches:
-                        db.add(
-                            Batch(
-                                facility_id=facility.id,
-                                medicine_id=medicine.id,
-                                quantity=quantity,
-                                expiry_date=today + timedelta(days=days_left),
-                                available_on=None,
-                            )
-                        )
+                    usage, batches = _plan_facility_medicine(facility.name, medicine.name, rng)
+                    _insert_pair_records(db, facility.id, medicine.id, today, usage, batches)

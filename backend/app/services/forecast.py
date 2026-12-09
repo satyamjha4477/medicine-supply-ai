@@ -17,6 +17,8 @@ from ..config import (
     SAFETY_Z_SCORE,
 )
 
+EPSILON = 1e-9
+
 
 @dataclass(frozen=True)
 class BatchSlot:
@@ -30,12 +32,15 @@ class BatchSlot:
 
 @dataclass(frozen=True)
 class Simulation:
+    """Outcome of an event-driven FEFO inventory simulation."""
+
     cover: float | None  # days until first stockout; None if there is no demand
     usable: float  # total units used before expiry (on-hand + arriving)
     waste: list[tuple[int, int, int]]  # (quantity, days_left, units_wasted)
 
     @property
     def total_waste(self) -> int:
+        """Total units projected to expire unused across all batches."""
         return sum(wasted for _, _, wasted in self.waste)
 
 
@@ -74,9 +79,7 @@ def demand_std(history: list[int]) -> float:
 
 def safety_stock_days(rate: float, std_dev: float, lead_time_days: int) -> float:
     """Variance-adjusted safety stock expressed in days of cover."""
-    if rate <= 0:
-        return float(SAFETY_STOCK_DAYS)
-    if std_dev <= 0:
+    if rate <= 0 or std_dev <= 0:
         return float(SAFETY_STOCK_DAYS)
     sigma_units = SAFETY_Z_SCORE * std_dev * math.sqrt(max(1, lead_time_days))
     days = sigma_units / rate
@@ -94,61 +97,95 @@ def trend_percent(history: list[int]) -> int:
     return round((recent_avg / previous_avg - 1) * 100)
 
 
+def _find_active_batch(
+    ordered: list[BatchSlot], remaining: list[float], elapsed_days: float
+) -> int | None:
+    """Index of the earliest-expiring batch currently on-hand, unexpired, and non-empty."""
+    return next(
+        (
+            idx
+            for idx, batch in enumerate(ordered)
+            if remaining[idx] > EPSILON
+            and batch.arrives_in <= elapsed_days + EPSILON
+            and batch.days_left > elapsed_days + EPSILON
+        ),
+        None,
+    )
+
+
+def _next_consumption_end(
+    ordered: list[BatchSlot],
+    remaining: list[float],
+    active_idx: int,
+    elapsed_days: float,
+    rate: float,
+) -> float:
+    """Timestamp when the active batch expires, depletes, or is preempted by a shorter lot."""
+    active = ordered[active_idx]
+    deplete_at = elapsed_days + remaining[active_idx] / rate
+    end_time = min(float(active.days_left), deplete_at)
+    for idx in range(active_idx):
+        batch = ordered[idx]
+        if remaining[idx] > EPSILON and elapsed_days + EPSILON < batch.arrives_in < end_time:
+            end_time = float(batch.arrives_in)
+    return end_time
+
+
+def _next_valid_arrival(
+    ordered: list[BatchSlot], remaining: list[float], elapsed_days: float
+) -> float | None:
+    """Arrival day of the next incoming batch that will still be unexpired on arrival."""
+    future_arrivals = [
+        float(batch.arrives_in)
+        for idx, batch in enumerate(ordered)
+        if remaining[idx] > EPSILON
+        and batch.arrives_in > elapsed_days + EPSILON
+        and batch.days_left > batch.arrives_in
+    ]
+    return min(future_arrivals) if future_arrivals else None
+
+
 def simulate(batches: list[BatchSlot], rate: float, *, pre_sorted: bool = False) -> Simulation:
     """Event-driven FEFO simulation supporting both on-hand and in-transit batches."""
-    ordered = batches if pre_sorted else sorted(batches, key=lambda b: (b.days_left, b.arrives_in))
+    ordered = (
+        batches
+        if pre_sorted
+        else sorted(batches, key=lambda batch: (batch.days_left, batch.arrives_in))
+    )
     if rate <= 0:
-        waste = [(b.quantity, b.days_left, b.quantity) for b in ordered]
+        waste = [(batch.quantity, batch.days_left, batch.quantity) for batch in ordered]
         return Simulation(cover=None, usable=0.0, waste=waste)
 
-    rem = [float(b.quantity) for b in ordered]
-    t = 0.0
+    remaining = [float(batch.quantity) for batch in ordered]
+    elapsed_days = 0.0
     usable = 0.0
     first_stockout: float | None = None
-    eps = 1e-9
 
     while True:
-        # Earliest-expiring batch that is currently on-hand, unexpired, and non-empty.
-        active_idx = next(
-            (
-                i
-                for i, b in enumerate(ordered)
-                if rem[i] > eps and b.arrives_in <= t + eps and b.days_left > t + eps
-            ),
-            None,
-        )
+        active_idx = _find_active_batch(ordered, remaining, elapsed_days)
         if active_idx is not None:
-            active = ordered[active_idx]
-            deplete_at = t + rem[active_idx] / rate
-            next_t = min(float(active.days_left), deplete_at)
-            # Preempt if a shorter-expiring batch arrives before next_t.
-            for i in range(active_idx):
-                b = ordered[i]
-                if rem[i] > eps and b.arrives_in > t + eps and b.arrives_in < next_t:
-                    next_t = float(b.arrives_in)
+            next_time = _next_consumption_end(ordered, remaining, active_idx, elapsed_days, rate)
+            duration = max(0.0, next_time - elapsed_days)
+            consumed = min(remaining[active_idx], duration * rate)
+            remaining[active_idx] -= consumed
+            if remaining[active_idx] <= EPSILON:
+                remaining[active_idx] = 0.0
+            usable += consumed
+            elapsed_days = next_time
+            continue
 
-            dt = max(0.0, next_t - t)
-            used = min(rem[active_idx], dt * rate)
-            rem[active_idx] -= used
-            if rem[active_idx] <= eps:
-                rem[active_idx] = 0.0
-            usable += used
-            t = next_t
-        else:
-            if first_stockout is None:
-                first_stockout = t
-            # Jump to the next arriving batch that will still be unexpired on arrival.
-            future_arrivals = [
-                float(b.arrives_in)
-                for i, b in enumerate(ordered)
-                if rem[i] > eps and b.arrives_in > t + eps and b.days_left > b.arrives_in
-            ]
-            if not future_arrivals:
-                break
-            t = min(future_arrivals)
+        if first_stockout is None:
+            first_stockout = elapsed_days
+        next_arrival = _next_valid_arrival(ordered, remaining, elapsed_days)
+        if next_arrival is None:
+            break
+        elapsed_days = next_arrival
 
     if first_stockout is None:
-        first_stockout = t
+        first_stockout = elapsed_days
 
-    waste = [(b.quantity, b.days_left, int(rem[i] + eps)) for i, b in enumerate(ordered)]
+    waste = [
+        (batch.quantity, batch.days_left, int(remaining[idx] + EPSILON))
+        for idx, batch in enumerate(ordered)
+    ]
     return Simulation(cover=first_stockout, usable=usable, waste=waste)

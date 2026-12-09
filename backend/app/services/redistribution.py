@@ -25,7 +25,8 @@ def _insert_sorted(batches: list[BatchSlot], item: BatchSlot) -> list[BatchSlot]
 
 
 def _on_hand(batches: list[BatchSlot]) -> list[BatchSlot]:
-    return [b for b in batches if b.arrives_in == 0 and b.quantity > 0]
+    """Filter down to positive-quantity batches currently on hand."""
+    return [batch for batch in batches if batch.arrives_in == 0 and batch.quantity > 0]
 
 
 def surplus(position: Position) -> int:
@@ -63,8 +64,8 @@ def pick_batches(
 ) -> list[tuple[int | None, int, int]]:
     """Take earliest-expiring on-hand stock first. Returns (batch_id, amount, days_left)."""
     picked: list[tuple[int | None, int, int]] = []
-    have = sorted(received, key=lambda b: (b.days_left, b.arrives_in))
-    for batch in sorted(donor_batches, key=lambda b: (b.days_left, b.arrives_in)):
+    have = sorted(received, key=lambda batch: (batch.days_left, batch.arrives_in))
+    for batch in sorted(donor_batches, key=lambda item: (item.days_left, item.arrives_in)):
         if wanted <= 0 or batch.arrives_in > 0 or batch.quantity <= 0:
             continue
         if batch.days_left <= transit:
@@ -81,51 +82,113 @@ def pick_batches(
 
 
 def _remove(batches: list[BatchSlot], picked: list[tuple[int | None, int, int]]) -> list[BatchSlot]:
+    """Subtract allocated batch quantities from a donor's in-memory batch list."""
     remaining = list(batches)
     for batch_id, amount, days_left in picked:
-        for idx, b in enumerate(remaining):
-            matches = (batch_id is not None and b.id == batch_id) or (
-                batch_id is None and b.days_left == days_left and b.arrives_in == 0
+        for idx, batch in enumerate(remaining):
+            matches = (batch_id is not None and batch.id == batch_id) or (
+                batch_id is None and batch.days_left == days_left and batch.arrives_in == 0
             )
-            if matches and b.quantity >= amount:
-                new_qty = b.quantity - amount
+            if matches and batch.quantity >= amount:
+                new_qty = batch.quantity - amount
                 if new_qty == 0:
                     remaining.pop(idx)
                 else:
                     remaining[idx] = BatchSlot(
-                        id=b.id, quantity=new_qty, days_left=b.days_left, arrives_in=b.arrives_in
+                        id=batch.id,
+                        quantity=new_qty,
+                        days_left=batch.days_left,
+                        arrives_in=batch.arrives_in,
                     )
                 break
     return remaining
 
 
+def _rank_donors(
+    positions: Positions,
+    medicine_id: int,
+    available: dict[tuple[int, int], int],
+    receiver: Position,
+) -> list[Position]:
+    """Sort eligible donors with expiring surplus first, then by shortest distance."""
+    donors = [
+        position
+        for key, position in positions.items()
+        if key[1] == medicine_id and available.get(key, 0) > 0
+    ]
+    donors.sort(
+        key=lambda position: (
+            position.result.total_waste == 0,
+            distance_km(position.facility, receiver.facility),
+        )
+    )
+    return donors
+
+
+def _apply_transfer(
+    donor: Position,
+    receiver: Position,
+    donor_stock: dict[tuple[int, int], list[BatchSlot]],
+    received: list[BatchSlot],
+    picked: list[tuple[int | None, int, int]],
+    distance: float,
+    transit: int,
+) -> tuple[dict, list[BatchSlot]]:
+    """Update donor/receiver stock in memory and build the transfer proposal payload."""
+    waste_before = simulate(
+        _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
+    ).total_waste
+    donor_stock[donor.key] = _remove(donor_stock[donor.key], picked)
+    waste_after = simulate(
+        _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
+    ).total_waste
+
+    updated_received = received
+    for _, amount, days_left in picked:
+        updated_received = _insert_sorted(
+            updated_received,
+            BatchSlot(id=None, quantity=amount, days_left=days_left, arrives_in=transit),
+        )
+    after_sim = simulate(updated_received, receiver.rate, pre_sorted=True)
+    quantity = sum(amount for _, amount, _ in picked)
+
+    proposal = {
+        "medicine_id": receiver.medicine.id,
+        "from_id": donor.facility.id,
+        "to_id": receiver.facility.id,
+        "medicine": receiver.medicine.name,
+        "from": donor.facility.name,
+        "to": receiver.facility.name,
+        "quantity": quantity,
+        "distance_km": round(distance, 1),
+        "transit_days": transit,
+        "receiver_days_before": round(receiver.result.cover, 1),
+        "receiver_days_after": round(after_sim.cover, 1),
+        "waste_avoided": max(0, waste_before - waste_after),
+        "arrives_after_stockout": transit > receiver.result.cover,
+        "batches": picked,
+    }
+    return proposal, updated_received
+
+
 def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
     """Greedy matching: the most urgent shortage is served first."""
-    proposals = []
-    available = {k: surplus(p) for k, p in positions.items() if p.status == "ok"}
-    donor_stock = {k: list(p.batches) for k, p in positions.items()}
-    short = sorted(
-        (p for p in positions.values() if p.status != "ok"), key=lambda p: p.result.cover
+    proposals: list[dict] = []
+    available = {key: surplus(pos) for key, pos in positions.items() if pos.status == "ok"}
+    donor_stock = {key: list(pos.batches) for key, pos in positions.items()}
+    urgent_positions = sorted(
+        (pos for pos in positions.values() if pos.status != "ok"),
+        key=lambda pos: pos.result.cover,
     )
 
-    for receiver in short:
+    for receiver in urgent_positions:
         medicine = receiver.medicine
         need = math.ceil(receiver.rate * TARGET_COVER_DAYS - receiver.result.usable)
         if need <= 0:
             continue
-        donors = [
-            p for k, p in positions.items() if k[1] == medicine.id and available.get(k, 0) > 0
-        ]
-        # Donors with stock about to be wasted first, then the nearest.
-        donors.sort(
-            key=lambda p: (
-                p.result.total_waste == 0,
-                distance_km(p.facility, receiver.facility),
-            )
-        )
         received = list(receiver.batches)
 
-        for donor in donors:
+        for donor in _rank_donors(positions, medicine.id, available, receiver):
             if need <= 0:
                 break
             if (medicine.id, donor.facility.id, receiver.facility.id) in rejected:
@@ -141,39 +204,10 @@ def propose_transfers(positions: Positions, rejected: set) -> list[dict]:
             if not quantity:
                 continue
 
-            waste_before = simulate(
-                _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
-            ).total_waste
-            donor_stock[donor.key] = _remove(donor_stock[donor.key], picked)
-            waste_after = simulate(
-                _on_hand(donor_stock[donor.key]), donor.rate, pre_sorted=True
-            ).total_waste
-
-            for _, amount, days_left in picked:
-                received = _insert_sorted(
-                    received,
-                    BatchSlot(id=None, quantity=amount, days_left=days_left, arrives_in=transit),
-                )
+            proposal, received = _apply_transfer(
+                donor, receiver, donor_stock, received, picked, distance, transit
+            )
             need -= quantity
             available[donor.key] -= quantity
-            after_sim = simulate(received, receiver.rate, pre_sorted=True)
-
-            proposals.append(
-                {
-                    "medicine_id": medicine.id,
-                    "from_id": donor.facility.id,
-                    "to_id": receiver.facility.id,
-                    "medicine": medicine.name,
-                    "from": donor.facility.name,
-                    "to": receiver.facility.name,
-                    "quantity": quantity,
-                    "distance_km": round(distance, 1),
-                    "transit_days": transit,
-                    "receiver_days_before": round(receiver.result.cover, 1),
-                    "receiver_days_after": round(after_sim.cover, 1),
-                    "waste_avoided": max(0, waste_before - waste_after),
-                    "arrives_after_stockout": transit > receiver.result.cover,
-                    "batches": picked,
-                }
-            )
+            proposals.append(proposal)
     return proposals
